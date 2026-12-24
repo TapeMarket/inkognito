@@ -11,7 +11,7 @@ const ask = (m, a) => new Promise((y, n) => { waiting.set(++seq, [y, n]); worker
 const say = {not_enough: 'Not enough private balance', price_moved: 'Price moved. Try again', no_route: 'This coin will not trade that amount', too_small: 'Too small to cover the network cost', relay_paused: 'Relay is paused', relay_needs_gas: 'Relay is out of gas', quote_expired: 'Quote expired. Try again', gas_spike: 'Network cost is too high right now', sync_mismatch: 'Pool data does not match the chain', still_pending: 'Still pending. Do not resend yet'};
 const num = (x, d = 5) => x >= 1e9 ? (x / 1e9).toFixed(2) + 'B' : x >= 1e6 ? (x / 1e6).toFixed(2) + 'M' : x >= 1e4 ? (x / 1e3).toFixed(1) + 'K' : String(+x.toPrecision(d)), usd = x => '$' + (x < 1 && x > 0 ? '<1' : num(Math.round(x), 4)), f18 = w => Number(utils.formatEther(w || 0));
 const pic = c => { const m = /^(?:ipfs:\/\/)?((?:Qm|baf)[a-zA-Z0-9]+)$/.exec(c.image); return `<img class="logo" alt="" loading="lazy" src="${m ? 'https://www.hookit.fun/api/ipfs/thumb/128/' + m[1] + '.webp' : /^https:/.test(c.image) ? esc(c.image) : blank(c)}" data-t="${esc(c.ticker.slice(0, 1))}">`; };
-function blank(c) { return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#1a1a1a"/><text x="20" y="27" fill="#f4efe4" font-family="sans-serif" font-weight="700" font-size="19" text-anchor="middle">${esc(c.ticker.slice(0, 1).toUpperCase())}</text></svg>`); }
+function blank(c) { return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#e6dbff"/><text x="20" y="27" fill="#5019c5" font-family="sans-serif" font-weight="700" font-size="19" text-anchor="middle">${esc(c.ticker.slice(0, 1).toUpperCase())}</text></svg>`); }
 document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.dataset.t !== undefined && !e.target.src.startsWith('data:')) e.target.src = blank({ticker: e.target.dataset.t || '?'}); }, true);
 const token = () => (S.tab === 'Sell' ? S.coin?.address : WETH), wei = () => { try { return utils.parseEther(S.amount || '0').toBigInt(); } catch { return 0n; } };
 const max = () => S.tab === 'Deposit' ? (() => { const keep = 10n ** 14n, a = BigInt(S.pub || 0), lim = BigInt(S.dep?.depositLimitWei || 0), b = a > keep ? a - keep : 0n; return b < lim ? b : lim; })() : BigInt(S.spend[token()] || 0);
@@ -46,8 +46,23 @@ function paint() {
   $('#account').innerHTML = S.address ? `<span>${LOOK ? 'Demo wallet' : S.address.slice(0, 6) + '…' + S.address.slice(-4)}</span><button data-do="leave">Lock</button>` : `<button data-do="connect">${LOOK ? 'Try the demo' : 'Connect wallet'}</button>`;
   if (S.deposits !== null) $('#crowd').textContent = S.deposits === 0 ? 'The pool is empty. The first ones in are the easiest to spot.' : `${S.deposits.toLocaleString('en-US')} ${S.deposits === 1 ? 'deposit' : 'deposits'} so far. More deposits, better cover.`;
 }
+let order='vol',direction=-1
+const sortButtons=document.querySelectorAll('[data-sort]')
+for(const button of sortButtons)button.onclick=()=>{
+  direction=button.dataset.sort===order?-direction:-1
+  order=button.dataset.sort
+  list()
+  $('#list').scrollTop=0
+}
 function list() {
   const f = $('#find').value.trim().toLowerCase(), m = S.coins.filter(c => !f || (c.name + ' ' + c.ticker).toLowerCase().includes(f) || c.address === f);
+  for(const button of sortButtons){
+    const active=order===button.dataset.sort
+    button.setAttribute('aria-pressed',String(active))
+    button.dataset.direction=active?(direction===1?'↑':'↓'):''
+    button.setAttribute('aria-description',active?(direction===1?'Ascending':'Descending'):'Sort descending')
+  }
+  m.sort((a,b)=>direction*(a[order]-b[order]))
   $('#list').innerHTML = m.slice(0, S.limit).map(c => `<button class="row" data-coin="${c.address}" aria-pressed="${c.address === S.coin?.address}"><span>${pic(c)}<span class="nm"><b>${esc(c.ticker)}</b><small>${esc(c.name.slice(0, 28))}</small></span></span><span>${c.mcap ? usd(c.mcap) : 'n/a'}</span><span>${usd(c.vol)}</span><span class="${c.change <= -.05 ? 'down' : c.change >= .05 ? 'up' : ''}">${c.change >= .05 ? '+' : ''}${Math.abs(c.change) >= 1000 ? num(c.change, 4) : c.change.toFixed(1).replace('-0.0', '0.0')}%</span></button>`).join('') + (m.length ? '' : '<p>No coin by that name.</p>');
 }
 $('#list').addEventListener('scroll', e => { const l = e.target; if (l.scrollTop + l.clientHeight > l.scrollHeight - 500 && S.limit < S.coins.length) { S.limit += 80; list(); } }, {passive: true});
@@ -120,7 +135,15 @@ document.addEventListener('click', e => {
   else if (b.id === 'go') act(); else if (b.dataset.do === 'connect') connect(); else if (b.dataset.do === 'leave') leave(); else if (b.dataset.do === 'pick') picker(); else if (b.dataset.do === 'eye') { S.shut = !S.shut; paint(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'amt') { const v = e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''); if (v !== e.target.value) e.target.value = v; S.amount = v; S.stick = false; requote(); } else if (e.target.id === 'to') { S.to = e.target.value.trim(); paint(); } else if (e.target.id === 'find') { S.limit = 80; $('#list').scrollTop = 0; list(); } });
-async function coins() { try { const j = LOOK ? await fetch('/api/coins').then(r => r.ok ? r.json() : Promise.reject()).catch(() => fetch('/coins.json').then(r => r.json())) : await (await fetch(API + '/v1/coins')).json(); if (j.coins?.length) { const first = !S.coins.length; S.coins = j.coins; S.eth = j.ethUsd; S.coin = j.coins.find(c => c.address === (S.coin?.address)) || S.coin || j.coins[0]; if (first) desk(); list(); } } catch {} }
+async function coins() { try { const j = LOOK ? await fetch('/api/coins').then(r => r.ok ? r.json() : Promise.reject()).catch(() => fetch('/coins.json').then(r => r.json())) : await (await fetch(API + '/v1/coins')).json(); if (j.coins?.length) {
+    const status=$('#feedStatus')
+    status.hidden=!j.snapshot
+    status.textContent=j.snapshot?'Saved prices from '+new Date(j.snapshot).toLocaleString():''
+    const first = !S.coins.length; S.coins = j.coins; S.eth = j.ethUsd; S.coin = j.coins.find(c => c.address === (S.coin?.address)) || S.coin || j.coins[0]; if (first) desk(); list(); } } catch {
+    const status=$('#feedStatus')
+    status.hidden=false
+    status.textContent=S.coins.length?'Prices may be out of date.':'Prices unavailable. Retrying shortly.'
+  } }
 desk(); coins(); setInterval(() => document.hidden || coins(), LOOK ? 90000 : 45000);
 if (LOOK) document.body.insertAdjacentHTML('afterbegin', '<aside class="fork" aria-label="Notice">Demo with pretend money. Real trading is not open yet.</aside>');
 const booted = ask('start', {api: new URL(API, location.href).href, rpcUrl: RPC, circuits: new URL('/circuit/', location.href).href}).then(async d => { S.dep = d; if (d.preview && !LOOK) document.body.insertAdjacentHTML('afterbegin', '<aside class="fork" aria-label="Notice">Preview on a copy of Ink. Play money only.</aside>'); desk(); ask('sync').then(s => { if (!S.open) take(s); requote(0); }).catch(() => {}); }).catch(() => note('Cannot reach the relay', true));

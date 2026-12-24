@@ -39,3 +39,13 @@
 .app #desk,.app .market,.app main>aside,.app #held,.app .box,.app .pane{min-width:0}
 @media(max-width:850px){.app header nav{display:none}.app header .chain{margin-left:auto}.app header #account{margin-left:auto}.app main{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:370px){.app .tabs button{font-size:13px}.app .box{padding:10px}.app .word{font-size:19px}.app #account span{display:none}}
+
+.app .head button{font:inherit;text-align:right;color:inherit;height:100%}
+.app .head button:after{content:attr(data-direction);margin-left:2px}
+.app .head button:hover,.app .head button[aria-pressed=true]{color:#5620ce}
+.app #feedStatus{font-size:13px;padding:6px 16px;color:#5221c6;background:#efeaff}
+.app #find:focus{border-color:#7940ee;box-shadow:0 0 0 3px #7940ee20}
+.app .row:not(.head){transition:background .16s}
+.app .row[aria-pressed=true]{box-shadow:inset 4px 0 #6725f6}
+.app .row[aria-pressed=true] .nm b{color:#5117c9}
+@media(max-width:710px){.app .row.head button{font-size:11px}}

@@ -1,9 +1,9 @@
-﻿import {createServer} from 'node:http';
+import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname} from 'node:path';
 import coins from '../hosting/api/coins.js';
-const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.jpg':'image/jpeg','.woff2':'font/woff2'};
-const host='127.0.0.1',port=4396;
+const types={'.json':'application/json','.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.jpg':'image/jpeg','.woff2':'font/woff2'};
+const host='127.0.0.1',port=Number(process.env.DEMO_PORT||4396);
 let cached,expires=0;
 createServer(async(req,res)=>{
   const fail=()=>{res.writeHead(404);res.end()};
