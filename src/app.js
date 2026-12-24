@@ -94,7 +94,7 @@ async function connect() {
   $('#pick').innerHTML = '<h2>Pick a wallet</h2>' + all.map((w, i) => `<button class="opt" data-w="${i}"><img alt="" src="${esc(w.info.icon)}">${esc(w.info.name)}</button>`).join(''); $('#pick').showModal(); $('#pick').onclick = e => { const b = e.target.closest('[data-w]'); if (b) use(() => realWallet(all[b.dataset.w].provider)); else if (e.target.id === 'pick') $('#pick').close(); };
 }
 const text = a => {
-  const title = import.meta.env.VITE_SIGNING_TITLE || (S.dep?.preview || LOOK ? 'Incognito' : '');
+  const title = import.meta.env.VITE_SIGNING_TITLE || (S.dep?.preview || LOOK ? 'Inkognito' : '');
   const domain = import.meta.env.VITE_SIGNING_DOMAIN || (S.dep?.preview || LOOK ? location.host : '');
   if (!title || !domain || (!LOOK && !S.dep?.preview && location.host !== domain)) throw Error('Signing origin is not configured for this deployment');
   return `Unlock ${title}\n\nThis signature is the key to your private balance.\nOnly sign it on ${domain}. Anyone who has it can take your funds.\n\nWallet: ${a}\nNetwork: Ink (57073)\nVersion: 1`;

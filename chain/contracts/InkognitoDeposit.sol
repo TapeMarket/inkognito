@@ -3,22 +3,22 @@ pragma solidity ^0.8.17;
 
 import {ShieldRequest} from "railgun/contracts/logic/Globals.sol";
 
-interface IIncognitoWeth {
+interface IInkognitoWeth {
     function deposit() external payable;
     function approve(address, uint256) external returns (bool);
     function balanceOf(address) external view returns (uint256);
 }
-interface IIncognitoCore { function shield(ShieldRequest[] calldata) external; }
+interface IInkognitoCore { function shield(ShieldRequest[] calldata) external; }
 
 /// @notice One-transaction ETH deposit into the private pool, with a beta size limit.
 /// No owner, no funds held between calls. The limit covers this path only: the core
 /// itself is unmodified and accepts direct deposits of any size.
-contract IncognitoDeposit {
-    IIncognitoWeth public immutable weth;
-    IIncognitoCore public immutable core;
+contract InkognitoDeposit {
+    IInkognitoWeth public immutable weth;
+    IInkognitoCore public immutable core;
     uint256 public immutable maximum;
 
-    constructor(IIncognitoWeth weth_, IIncognitoCore core_, uint256 maximum_) {
+    constructor(IInkognitoWeth weth_, IInkognitoCore core_, uint256 maximum_) {
         require(address(weth_).code.length != 0 && address(core_).code.length != 0 && maximum_ != 0 && maximum_ <= type(uint120).max, "invalid setup");
         weth = weth_; core = core_; maximum = maximum_;
     }

@@ -1,4 +1,4 @@
-// Incognito relay. Submits proof-bound executions, paid from the user's private balance.
+// Inkognito relay. Submits proof-bound executions, paid from the user's private balance.
 // Holds no user funds, has no accounts, and never logs addresses, IPs or request bodies.
 const http = require('node:http'), crypto = require('node:crypto'), assert = require('node:assert/strict');
 const {DatabaseSync} = require('node:sqlite');

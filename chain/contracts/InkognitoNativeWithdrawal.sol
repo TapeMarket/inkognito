@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.17;
 
-interface IIncognitoNativeWrapped {
+interface IInkognitoNativeWrapped {
     function balanceOf(address) external view returns (uint256);
     function transferFrom(address, address, uint256) external returns (bool);
     function withdraw(uint256) external;
@@ -9,8 +9,8 @@ interface IIncognitoNativeWrapped {
 
 /// Converts one proof-bound withdrawal to native ETH so the recipient needs no gas.
 /// No owner and no sweep path.
-contract IncognitoNativeWithdrawal {
-    IIncognitoNativeWrapped public immutable wrapped;
+contract InkognitoNativeWithdrawal {
+    IInkognitoNativeWrapped public immutable wrapped;
     address public immutable relayAdapt;
     address public immutable railgun;
     bool private active;
@@ -20,7 +20,7 @@ contract IncognitoNativeWithdrawal {
     constructor(address wrapped_, address relayAdapt_, address railgun_) {
         require(wrapped_.code.length != 0 && relayAdapt_.code.length != 0 && railgun_.code.length != 0, "missing contract");
         require(wrapped_ != relayAdapt_ && wrapped_ != railgun_ && relayAdapt_ != railgun_, "invalid contracts");
-        wrapped = IIncognitoNativeWrapped(wrapped_);
+        wrapped = IInkognitoNativeWrapped(wrapped_);
         relayAdapt = relayAdapt_;
         railgun = railgun_;
     }

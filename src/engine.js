@@ -26,7 +26,7 @@ export class Engine {
   async get(p) { const r = await fetch(this.api + p), j = await r.json(); if (!r.ok) throw Error(j.error || 'relay_error'); return j; }
   async post(p, b) { const r = await fetch(this.api + p, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(b)}), j = await r.json(); if (!r.ok) throw Error(j.error || 'relay_error'); return j; }
   async unlock(signature) {
-    const namespace = import.meta.env.VITE_KEY_NAMESPACE || (this.dep.preview && location.hostname === '127.0.0.1' ? 'incognito' : '');
+    const namespace = import.meta.env.VITE_KEY_NAMESPACE || (this.dep.preview && location.hostname === '127.0.0.1' ? 'inkognito' : '');
     if (!namespace) throw Error('Wallet namespace is missing');
     const raw = ethers.utils.arrayify(signature).slice(0, 64), d = t => ethers.utils.arrayify(ethers.utils.keccak256(ethers.utils.concat([ethers.utils.toUtf8Bytes(namespace + '/' + t + '/v1'), raw])));
     this.keys = [d('spend'), d('view')]; this.wallet = new Wallet(...this.keys); this.held = new Set([this.weth]); this.scanned = 0;

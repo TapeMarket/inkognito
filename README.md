@@ -1,8 +1,8 @@
-﻿<p align="center"><img src="brand/banner.png" alt="Incognito · Private trading for Hookit coins on Ink" width="100%"></p>
+<p align="center"><img src="brand/banner.png" alt="Inkognito · Private trading for Hookit coins on Ink" width="100%"></p>
 
-# Incognito
+# Inkognito
 
-Incognito is a private swap interface for Hookit coins on Ink. The browser builds a proof of funds, a relay submits the swap, and the output returns to the pool. The public swap still reveals its size and timing.
+Inkognito is a private swap interface for Hookit coins on Ink. The browser builds a proof of funds, a relay submits the swap, and the output returns to the pool. The public swap still reveals its size and timing.
 
 **Current status** · The web demo uses simulated balances. The contract stack targets a local Ink fork. No independent audit or mainnet deployment is claimed.
 
@@ -53,4 +53,4 @@ npm run test:ui
 
 The first command downloads the [pinned RAILGUN source](https://github.com/Railgun-Privacy/contract/tree/36bcf5ed7cf94bfafb6e1a303e1832c769c16780) and compiles locally. The UI test requires Chrome. Set `CHROME_BIN` if it is outside the default Linux path.
 
-Incognito is an independent project. Ink, Kraken, Hookit and RAILGUN do not operate it.
+Inkognito is an independent project. Ink, Kraken, Hookit and RAILGUN do not operate it.

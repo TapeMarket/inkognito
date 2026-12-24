@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.17;
 
-interface IIncognitoManager {
+interface IInkognitoManager {
     struct Key { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }
     struct SwapParams { bool zeroForOne; int256 amountSpecified; uint160 sqrtPriceLimitX96; }
     function unlock(bytes calldata) external returns (bytes memory);
@@ -11,7 +11,7 @@ interface IIncognitoManager {
     function take(address, address, uint256) external;
 }
 
-interface IIncognitoWrapped {
+interface IInkognitoWrapped {
     function deposit() external payable;
     function withdraw(uint256) external;
 }
@@ -20,10 +20,10 @@ interface IIncognitoWrapped {
 /// pools (any hook, any fee tier). Holds no funds between calls, has no owner and no upgrade.
 /// The caller supplies ERC-20 input (wrapped native is unwrapped for native pools) and always
 /// receives ERC-20 output (native output is wrapped), so a RAILGUN-style adapter can re-shield it.
-contract IncognitoV4Router {
-    struct Hop { IIncognitoManager.Key key; bool zeroForOne; bytes hookData; }
+contract InkognitoV4Router {
+    struct Hop { IInkognitoManager.Key key; bool zeroForOne; bytes hookData; }
 
-    IIncognitoManager public immutable manager;
+    IInkognitoManager public immutable manager;
     address public immutable wrapped;
     uint256 private entered;
     bytes32 private pending;
@@ -33,7 +33,7 @@ contract IncognitoV4Router {
 
     constructor(address manager_, address wrapped_) {
         if (manager_.code.length == 0 || wrapped_.code.length == 0) revert Invalid();
-        manager = IIncognitoManager(manager_);
+        manager = IInkognitoManager(manager_);
         wrapped = wrapped_;
     }
 
@@ -50,7 +50,7 @@ contract IncognitoV4Router {
         if (inputToken == address(0) || (first == address(0) ? inputToken != wrapped : inputToken != first)) revert Invalid();
         address cursor = first;
         for (uint256 i; i < hops.length; ++i) {
-            IIncognitoManager.Key calldata k = hops[i].key;
+            IInkognitoManager.Key calldata k = hops[i].key;
             if (k.currency0 >= k.currency1 || (hops[i].zeroForOne ? k.currency0 : k.currency1) != cursor) revert Invalid();
             cursor = hops[i].zeroForOne ? k.currency1 : k.currency0;
         }
@@ -62,13 +62,13 @@ contract IncognitoV4Router {
         uint256 nativeBefore = address(this).balance;
         _call(inputToken, abi.encodeWithSignature("transferFrom(address,address,uint256)", msg.sender, address(this), amountIn));
         if (_balance(inputToken) != inputBefore + amountIn) revert TokenFailure();
-        if (first == address(0)) IIncognitoWrapped(wrapped).withdraw(amountIn);
+        if (first == address(0)) IInkognitoWrapped(wrapped).withdraw(amountIn);
 
         bytes memory request = abi.encode(hops, amountIn);
         pending = keccak256(request);
         amountOut = abi.decode(manager.unlock(request), (uint256));
         if (pending != bytes32(0)) revert Invalid();
-        if (cursor == address(0)) IIncognitoWrapped(wrapped).deposit{value: amountOut}();
+        if (cursor == address(0)) IInkognitoWrapped(wrapped).deposit{value: amountOut}();
         if (amountOut < minimumOut || _balance(outputToken) != outputBefore + amountOut) revert Invalid();
         _call(outputToken, abi.encodeWithSignature("transfer(address,uint256)", msg.sender, amountOut));
         if (_balance(inputToken) != inputBefore || _balance(outputToken) != outputBefore || address(this).balance != nativeBefore) revert Invalid();
@@ -84,7 +84,7 @@ contract IncognitoV4Router {
             if (amount == 0 || amount > uint256(uint128(type(int128).max))) revert Invalid();
             address input = h.zeroForOne ? h.key.currency0 : h.key.currency1;
             address output = h.zeroForOne ? h.key.currency1 : h.key.currency0;
-            int256 delta = manager.swap(h.key, IIncognitoManager.SwapParams(h.zeroForOne, -int256(amount),
+            int256 delta = manager.swap(h.key, IInkognitoManager.SwapParams(h.zeroForOne, -int256(amount),
                 h.zeroForOne ? uint160(4295128740) : uint160(1461446703485210103287273052203988822378723970341)), h.hookData);
             int128 d0 = int128(delta >> 128);
             int128 d1 = int128(delta);

@@ -1,4 +1,4 @@
-﻿import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
@@ -11,7 +11,7 @@ export function validate(config, catalog) {
   assert.equal(catalog.chain.id, 57073, 'Unexpected chain');
   assert.equal(catalog.factory.toLowerCase(), factory.toLowerCase(), 'Review the factory address');
   assert.deepEqual(Object.keys(config).sort(), [...fields].sort(), 'Unexpected or missing launch fields');
-  assert.equal(config.name,'Incognito');
+  assert.equal(config.name,'Inkognito');
   assert.match(config.symbol,/^[A-Z0-9]{1,10}$/);
   const image = new URL(config.image);
   assert(image.protocol==='https:' && !image.username && !image.password && !image.search && !image.hash,'Use a permanent public HTTPS image URL');

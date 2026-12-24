@@ -23,4 +23,4 @@ createServer(async(req,res)=>{
     res.writeHead(200,{'content-type':types[extname(path)]});
     res.end(body);
   }catch{fail()}
-}).listen(port,host,()=>console.log('Incognito demo http://'+host+':'+port));
+}).listen(port,host,()=>console.log('Inkognito demo http://'+host+':'+port));

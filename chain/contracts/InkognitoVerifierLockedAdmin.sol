@@ -8,7 +8,7 @@ import {VerifyingKey} from "railgun/contracts/logic/Globals.sol";
 /// @dev No arbitrary calls, upgrades, core ownership transfer or verifier setter.
 ///      Operator rotation changes only who can use the restricted functions below.
 /// @dev Release candidate. This does not make the upstream core or adapter audited.
-contract IncognitoVerifierLockedAdmin {
+contract InkognitoVerifierLockedAdmin {
     address public owner;
     address public pendingOwner;
     uint120 public constant MAX_FEE_BPS = 100;

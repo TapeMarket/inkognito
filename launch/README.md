@@ -1,4 +1,4 @@
-﻿# Incognito launch kit
+# Inkognito launch kit
 
 This script prepares a **Hookit token launch on Ink**. It does not publish the protocol or enable real trading. It does not load a private key, sign, approve, or broadcast.
 
@@ -21,6 +21,6 @@ Independently verify the factory and decode the calldata. Check the recipient, s
 
 ## Announcement draft
 
-> Incognito is a private trading interface for Hookit coins on Ink. Explore the demo to compare a public swap record with the wallet owner's view. The demo uses simulated balances. Real deposits are closed.
+> Inkognito is a private trading interface for Hookit coins on Ink. Explore the demo to compare a public swap record with the wallet owner's view. The demo uses simulated balances. Real deposits are closed.
 
 After an actual token launch, add the verified contract address, explorer URL and official website. A token listing does not establish that the shielded pool is available.
