@@ -1,4 +1,4 @@
-import '@fontsource-variable/special-gothic'; import './base.css'; import './app.css'; import './identity.css'; import './terminal.css'; import './markets.css';
+import '@fontsource-variable/special-gothic'; import './base.css'; import './app.css'; import './identity.css'; import './terminal.css'; import './markets.css'; import {showHistory} from './history.js';
 import {utils, Wallet, providers} from 'ethers';
 import {demo} from './demo.js';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -32,7 +32,13 @@ function paint() {
   $('#estimate').textContent=value>0 && Number.isFinite(value)?'≈ '+value.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:value<0.01?6:2}):''
   const over = wei() > max(), t = [];
   if (trade) $('#get').textContent = q ? num(f18(q.out)) : '0'; $('#avail').textContent = S.open ? S.tab === 'Deposit' ? 'In wallet ' + num(f18(S.pub)) : S.shut ? '' : 'Balance ' + num(f18(S.spend[token()])) : '';
-  if (trade && q) t.push(['Relay cost', `<dd>${(f18(q.fee) * S.eth).toFixed(3)} USD</dd>`], ['Max slippage', '<dd>5%</dd>']);
+  if (trade && q && LOOK && S.coin?.px) {
+    const received = f18(q.out) * (S.tab==='Buy' ? S.coin.px : 1) * S.eth
+    const cost = value ? (1-received/value)*100 : 0
+    t.push(['Estimated output', '<dd>≈ $'+received.toLocaleString('en-US',{maximumFractionDigits:received<.01?6:2})+'</dd>'],
+      ['Fees and price impact', '<dd class="'+(cost>=5?'down':'')+'">'+cost.toFixed(2)+'%</dd>'])
+  }
+  if (trade && q) t.push([LOOK?'Relay cost (included)':'Relay cost', `<dd>${(f18(q.fee) * S.eth).toFixed(3)} USD</dd>`], ...(LOOK?[]:[['Max slippage', '<dd>5%</dd>']]));
   if (S.tab === 'Withdraw' && q) t.push(['They receive', `<dd class="big">${num(f18(q.out))} ETH</dd>`], ['Relay cost', `<dd>${(f18(q.fee) * S.eth).toFixed(3)} USD</dd>`]);
   if (S.tab === 'Deposit' && S.dep) t.push(['Pool fee', `<dd>${S.dep.shieldFeeBps / 100}%</dd>`], ['Beta limit', `<dd>${f18(S.dep.depositLimitWei)} ETH each</dd>`]);
   $('#terms').innerHTML = t.map(([a, b]) => `<div><dt>${a}</dt>${b}</div>`).join('');
@@ -63,6 +69,7 @@ function star(c){
 function renderSummary(){
   const c=S.coin
   if(!c)return
+  if(LOOK) showHistory(c)
   const key=JSON.stringify([c,S.eth,saved.has(c.address)])
   if(key===lastSummary)return
   lastSummary=key
