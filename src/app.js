@@ -1,4 +1,4 @@
-import '@fontsource-variable/special-gothic'; import './base.css'; import './app.css'; import './identity.css'; import './terminal.css';
+import '@fontsource-variable/special-gothic'; import './base.css'; import './app.css'; import './identity.css'; import './terminal.css'; import './markets.css';
 import {utils, Wallet, providers} from 'ethers';
 import {demo} from './demo.js';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -21,13 +21,15 @@ function desk() {
   const c = S.coin, t = S.tab, eth = '<span class="unit">ETH</span>', pick = `<button class="coin" data-do="pick">${c ? pic(c) + short(c.ticker) : 'Select a coin'}</button>`, box = (cap, unit) => `<div class="box"><label for="amt">${cap}<span id="avail"></span></label><div><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0">${unit}</div></div>`, get = unit => `<div class="box"><span class="cap">You receive about</span><div><span class="get" id="get">0</span>${unit}</div></div>`;
   $('#desk').innerHTML = `<div class="tabs" role="tablist">${['Buy', 'Sell', 'Deposit', 'Withdraw'].map(x => `<button role="tab" data-tab="${x}" aria-selected="${x === t}" tabindex="${x === t ? 0 : -1}">${x}</button>`).join('')}</div>
 <div class="pane">${box(t === 'Deposit' ? 'Amount' : t === 'Withdraw' ? 'Amount' : 'You pay', t === 'Sell' ? pick : eth)}
-<div class="cuts">${[25, 50, 75, 100].map(p => `<button data-cut="${p}">${p === 100 ? 'Max' : p + '%'}</button>`).join('')}</div>
+<small id="estimate"></small><div class="cuts">${[25, 50, 75, 100].map(p => `<button data-cut="${p}">${p === 100 ? 'Max' : p + '%'}</button>`).join('')}</div>
 ${t === 'Buy' ? get(pick) : t === 'Sell' ? get(eth) : t === 'Withdraw' ? `<div class="box"><label for="to">Send to</label><input id="to" spellcheck="false" autocomplete="off" placeholder="A new wallet address" value="${esc(S.to)}"></div>` : ''}
 <dl id="terms"></dl><button class="go" id="go"></button><p class="msg" id="msg" role="status"></p></div>`;
   $('#amt').value = S.amount; paint();
 }
 function paint() {
   const go = $('#go'), q = S.quote, trade = S.tab === 'Buy' || S.tab === 'Sell'; if (!go) return;
+  const value = Number(S.amount)*S.eth*(S.tab==='Sell' ? S.coin?.px : 1)
+  $('#estimate').textContent=value>0 && Number.isFinite(value)?'≈ '+value.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:value<0.01?6:2}):''
   const over = wei() > max(), t = [];
   if (trade) $('#get').textContent = q ? num(f18(q.out)) : '0'; $('#avail').textContent = S.open ? S.tab === 'Deposit' ? 'In wallet ' + num(f18(S.pub)) : S.shut ? '' : 'Balance ' + num(f18(S.spend[token()])) : '';
   if (trade && q) t.push(['Relay cost', `<dd>${(f18(q.fee) * S.eth).toFixed(3)} USD</dd>`], ['Max slippage', '<dd>5%</dd>']);
@@ -46,6 +48,62 @@ function paint() {
   $('#account').innerHTML = S.address ? `<span>${LOOK ? 'Demo wallet' : S.address.slice(0, 6) + '…' + S.address.slice(-4)}</span><button data-do="leave">Lock</button>` : `<button data-do="connect">${LOOK ? 'Try the demo' : 'Connect wallet'}</button>`;
   if (S.deposits !== null) $('#crowd').textContent = S.deposits === 0 ? 'The pool is empty. The first ones in are the easiest to spot.' : `${S.deposits.toLocaleString('en-US')} ${S.deposits === 1 ? 'deposit' : 'deposits'} so far. More deposits, better cover.`;
 }
+let filter='all',saved=new Set(),lastSummary=''
+const storageKey='inkognito:watchlist'
+try { saved=new Set(JSON.parse(localStorage.getItem(storageKey)||'[]')) } catch {}
+function price(c){
+  const n=c.px*S.eth
+  if(!Number.isFinite(n)||n<=0)return '—'
+  return '$'+(n<1e-8?n.toExponential(3):n.toLocaleString('en-US',{maximumSignificantDigits:5}))
+}
+function star(c){
+  const yes=saved.has(c.address)
+  return `<button class="star" data-star="${esc(c.address)}" aria-pressed="${yes}" aria-label="Watch ${esc(c.ticker)}"><svg width="19" height="19" viewBox="0 0 24 24" fill="${yes?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.1 6.5 7.1 1-5.1 5 1.2 7.1-6.3-3.4-6.3 3.4 1.2-7.1-5.1-5 7.1-1z"/></svg></button>`
+}
+function renderSummary(){
+  const c=S.coin
+  if(!c)return
+  const key=JSON.stringify([c,S.eth,saved.has(c.address)])
+  if(key===lastSummary)return
+  lastSummary=key
+  const move=x=>x==null||!Number.isFinite(+x)?'—':(+x>0?'+':'')+(Math.abs(+x)>=1000?num(+x,4):Number(Number(x).toFixed(2)))+'%'
+  const stat=(title,value)=>`<div><dt>${title}</dt><dd>${value}</dd></div>`
+  $('#summary').innerHTML=`<div class="identity"><div class="symbol">${pic(c)}<strong>${esc(c.ticker)}</strong>${star(c)}</div>
+  <div class="quotePrice">${price(c)}</div>
+  <button id="copyToken" title="${esc(c.address)}" aria-label="Copy token address">${esc(c.address.slice(0,7))}…${esc(c.address.slice(-5))} <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="7" width="11" height="11" rx="2"/><path d="M4 13H2V2H13V4"/></svg></button></div>
+  <dl>${stat('1h change',move(c.hour))}${stat('24h change',move(c.change))}${stat('Liquidity',c.liq?usd(c.liq):'—')}${stat('24h trades',c.trades==null?'—':Number(c.trades).toLocaleString('en-US'))}</dl>`
+  $('#copyToken').onclick=async e=>{
+    const button=e.currentTarget,original=button.innerHTML
+    try{await navigator.clipboard.writeText(c.address);button.textContent='Address copied';setTimeout(()=>button.innerHTML=original,1600)}
+    catch{button.textContent=c.address}
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!$('#pick').open&&!e.target.closest('input,textarea,[contenteditable]')){
+    e.preventDefault();$('#find').focus();$('#find').select()
+  }
+})
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button')
+  if(!b)return
+  if(b.dataset.star){
+    const address=b.dataset.star,top=b.closest('#summary'),y=$('#list').scrollTop
+    if(saved.has(address))saved.delete(address);else saved.add(address)
+    try{localStorage.setItem(storageKey,JSON.stringify([...saved]))}catch{}
+    list()
+    $('#list').scrollTop=y
+    const next=top?$('#summary .star'):[...document.querySelectorAll('#list .star')].find(x=>x.dataset.star===address)
+    ;(next||$('#list')).focus({preventScroll:true})
+  }else if(b.dataset.filter||b.id==='resetMarket'){
+    filter=b.dataset.filter||'all'
+    if(b.id==='resetMarket')$('#find').value=''
+    order=filter==='up'||filter==='down'?'change':'vol'
+    direction=filter==='down'?1:-1
+    S.limit=80
+    $('#list').scrollTop=0
+    list()
+  }
+})
 let order='vol',direction=-1
 const sortButtons=document.querySelectorAll('[data-sort]')
 for(const button of sortButtons)button.onclick=()=>{
@@ -55,7 +113,11 @@ for(const button of sortButtons)button.onclick=()=>{
   $('#list').scrollTop=0
 }
 function list() {
-  const f = $('#find').value.trim().toLowerCase(), m = S.coins.filter(c => !f || (c.name + ' ' + c.ticker).toLowerCase().includes(f) || c.address === f);
+  const f = $('#find').value.trim().toLowerCase()
+  const m = S.coins.filter(c => (filter==='all'||(filter==='saved'?saved.has(c.address):filter==='up'?c.change>0:c.change<0)) &&
+    (!f || (c.name+' '+c.ticker).toLowerCase().includes(f) || c.address===f))
+  renderSummary()
+  document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(filter===b.dataset.filter)))
   for(const button of sortButtons){
     const active=order===button.dataset.sort
     button.setAttribute('aria-pressed',String(active))
@@ -63,7 +125,7 @@ function list() {
     button.setAttribute('aria-description',active?(direction===1?'Ascending':'Descending'):'Sort descending')
   }
   m.sort((a,b)=>direction*(a[order]-b[order]))
-  $('#list').innerHTML = m.slice(0, S.limit).map(c => `<button class="row" data-coin="${c.address}" aria-pressed="${c.address === S.coin?.address}"><span>${pic(c)}<span class="nm"><b>${esc(c.ticker)}</b><small>${esc(c.name.slice(0, 28))}</small></span></span><span>${c.mcap ? usd(c.mcap) : 'n/a'}</span><span>${usd(c.vol)}</span><span class="${c.change <= -.05 ? 'down' : c.change >= .05 ? 'up' : ''}">${c.change >= .05 ? '+' : ''}${Math.abs(c.change) >= 1000 ? num(c.change, 4) : c.change.toFixed(1).replace('-0.0', '0.0')}%</span></button>`).join('') + (m.length ? '' : '<p>No coin by that name.</p>');
+  $('#list').innerHTML = m.slice(0, S.limit).map(c => `<div class="listing">${star(c)}<button class="row" data-coin="${esc(c.address)}" aria-pressed="${c.address === S.coin?.address}"><span>${pic(c)}<span class="nm"><b>${esc(c.ticker)}</b><small>${esc(c.name.slice(0, 28))}</small></span></span><span>${price(c)}</span><span>${c.mcap ? usd(c.mcap) : 'n/a'}</span><span>${usd(c.vol)}</span><span class="${c.change <= -.05 ? 'down' : c.change >= .05 ? 'up' : ''}">${c.change >= .05 ? '+' : ''}${Math.abs(c.change) >= 1000 ? num(c.change, 4) : c.change.toFixed(1).replace('-0.0', '0.0')}%</span></button></div>`).join('') + (m.length ? '' : filter==='saved'&&!saved.size ? '<p>Star a coin to save it on this device.</p>' : '<p>No matches. <button id="resetMarket">Show all coins</button></p>');
 }
 $('#list').addEventListener('scroll', e => { const l = e.target; if (l.scrollTop + l.clientHeight > l.scrollHeight - 500 && S.limit < S.coins.length) { S.limit += 80; list(); } }, {passive: true});
 let qn = 0, qt; function requote(wait = 250) {
@@ -131,7 +193,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; if (S.busy && !b.dataset.coin) return;
   if (b.dataset.tab) { if (b.dataset.tab !== S.tab) { S.tab = b.dataset.tab; S.stick = false; S.amount = ''; S.quote = null; S.msg = ''; desk(); } }
   else if (b.dataset.cut) { const p = BigInt(b.dataset.cut); S.amount = utils.formatEther(max() * p / 100n).replace(/\.0$/, ''); $('#amt').value = S.amount; requote(0); }
-  else if (b.dataset.coin && !S.busy) { S.coin = S.coins.find(c => c.address === b.dataset.coin); if ($('#pick').open) $('#pick').close(); else { S.tab = 'Buy'; if (innerWidth <= 960) scrollTo({top: 0, behavior: 'smooth'}); } S.msg = ''; desk(); list(); requote(0); }
+  else if (b.dataset.coin && !S.busy) { if(S.tab!=='Buy'&&!$('#pick').open) S.amount=''; S.coin = S.coins.find(c => c.address === b.dataset.coin); if ($('#pick').open) $('#pick').close(); else { S.tab = 'Buy'; if (innerWidth <= 960) scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}); } S.msg = ''; desk(); list(); requote(0); }
   else if (b.id === 'go') act(); else if (b.dataset.do === 'connect') connect(); else if (b.dataset.do === 'leave') leave(); else if (b.dataset.do === 'pick') picker(); else if (b.dataset.do === 'eye') { S.shut = !S.shut; paint(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'amt') { const v = e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''); if (v !== e.target.value) e.target.value = v; S.amount = v; S.stick = false; requote(); } else if (e.target.id === 'to') { S.to = e.target.value.trim(); paint(); } else if (e.target.id === 'find') { S.limit = 80; $('#list').scrollTop = 0; list(); } });
@@ -139,8 +201,9 @@ async function coins() { try { const j = LOOK ? await fetch('/api/coins').then(r
     const status=$('#feedStatus')
     status.hidden=!j.snapshot
     status.textContent=j.snapshot?'Saved prices from '+new Date(j.snapshot).toLocaleString():''
-    const first = !S.coins.length; S.coins = j.coins; S.eth = j.ethUsd; S.coin = j.coins.find(c => c.address === (S.coin?.address)) || S.coin || j.coins[0]; if (first) desk(); list(); } } catch {
+    const first = !S.coins.length; S.coins = j.coins; S.eth = j.ethUsd; S.coin = j.coins.find(c => c.address === (S.coin?.address)) || S.coin || j.coins[0]; if (first) desk(); else paint(); list(); } } catch {
     const status=$('#feedStatus')
+    if(!S.coin)$('#summary').textContent='Waiting for market data…'
     status.hidden=false
     status.textContent=S.coins.length?'Prices may be out of date.':'Prices unavailable. Retrying shortly.'
   } }
