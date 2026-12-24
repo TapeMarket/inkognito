@@ -1,0 +1,51 @@
+.mode{width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:50%;border:1px solid var(--edge);color:var(--ink);background:var(--paper)}
+.mode svg{width:21px;height:21px;transition:rotate .4s}
+.mode[aria-pressed=true] svg{rotate:180deg}
+.mode:hover{color:var(--accent);border-color:currentColor}
+#top header nav{margin:auto}
+#top .mode{margin-right:16px}
+#top header{position:sticky;top:0;background:color-mix(in srgb,var(--paper) 93%,transparent);backdrop-filter:blur(16px);z-index:10}
+html:has(#top){scroll-padding-top:104px}
+#top .hero{padding-block:clamp(24px,3vw,52px) clamp(36px,4vw,70px)}
+#top .pitch p{max-width:24em;text-wrap:pretty}
+#top .art{isolation:isolate}
+.orbit{position:absolute;inset:-1% -5%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse,#8854ff2e,transparent 71%)}
+.orbit:before,.orbit:after{content:'';position:absolute;inset:30% -2%;border:1.5px solid #8758ec40;border-radius:50%;rotate:-27deg}
+.orbit:after{rotate:-30deg;border-style:dashed;inset:32% -3%}
+.band .wrap{border-top:1px solid var(--edge);display:flex;align-items:center;justify-content:space-around;min-height:84px}
+.band a{display:flex;align-items:center;gap:12px;padding:13px;font-weight:690}
+.band a:hover{color:var(--accent);translate:0 -2px}
+.band svg,.dock svg{stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px}
+#top .tech h2,#top .faq h2,#top .tech .kicker,#top .faq .kicker{top:116px}
+#top summary{align-items:center}
+#top summary:after{font:500 26px/34px InkText;text-align:center;flex:none;width:34px;background:#eee7ff;border-radius:50%;color:#5121bd}
+#top details[open] summary:after{background:#6221ee;color:white}
+#top .intro,#top .after,#top li p{text-wrap:pretty}
+#top .ledger{rotate:0deg}
+#top .sample{padding-block:clamp(62px,7vw,112px)}
+#top .outro img{filter:drop-shadow(0 0 2px #cbb6ff)}
+#top .tech:after{background:url(/blot.svg) no-repeat center;opacity:.08;transform:rotate(-13deg);width:32%;left:-2%;height:40%}
+html[data-mode=night]{--paper:#100e1a;--ink:#f7f4ff;--fg:#c2bcd5;--edge:#38324c;--accent:#b99aff;color-scheme:dark;background:var(--paper)}
+[data-mode=night] body{background:var(--paper);color:var(--ink)}
+[data-mode=night] .btn,[data-mode=night] #account button{background:#7135ed;color:white}
+[data-mode=night] .chain,[data-mode=night] li:before,[data-mode=night] dl div:before{color:#c6a9ff}
+[data-mode=night] .ledger{background:#1d1830;color:#fcf9ff}
+[data-mode=night] .ledger .who:not(.cover){background:transparent;color:#d0baff}
+[data-mode=night] .ledger .other,[data-mode=night] thead{color:#c8bfdc}
+[data-mode=night] .switch:before{background:#6520ee}
+[data-mode=night] #pause{background:#d6c9ff}
+[data-mode=night] .wide tr:hover,[data-mode=night] .wide th:last-child,[data-mode=night] .wide td:last-child,[data-mode=night] li i:not(.hid){background:#292041}
+[data-mode=night] .scene{filter:drop-shadow(0 0 2px #c1a8ff)}
+[data-mode=night] #top .art>svg{filter:drop-shadow(0 16px 54px #6621ff45)}
+[data-mode=night] .orbit:before,[data-mode=night] .orbit:after{border-color:#9c71ff65}
+[data-mode=night] .outro .btn{background:white;color:#5620ce}
+@media(max-width:850px){#top .mode{margin-left:auto;margin-right:10px}#top header .btn{margin-left:0}.band a{font-size:14px;gap:7px}.band svg{width:18px}}
+@media(max-width:700px){#top .hero{padding:32px 0 12px}.band a{display:grid;justify-items:center;text-align:center;gap:6px;line-height:1.2;font-size:12px;width:33%;padding-inline:6px}.band svg{width:21px}.mode{width:33px;height:33px}.mode svg{width:18px}#top header .btn{padding-inline:12px}#top .word{font-size:21px}#top header .btn .arrow{display:none}#top .orbit{inset:0}.band .wrap{min-height:86px}}
+@media(max-width:370px){#top header .btn{margin-right:6px;font-size:12px;padding-inline:9px}#top .word{font-size:18px}#top .word img{width:29px}#top .mode{margin-right:5px}}
+
+
+#top main{overflow-x:clip}
+@media(min-width:701px) and (max-width:1050px){.orbit{inset:0}}
+[data-mode=night] #top .tech:after{opacity:.3}
+[data-mode=night] #top .chain img{outline:2px solid #c1a8ff}
+@media(max-width:850px){#top header nav.open{max-height:70dvh;overflow-y:auto}}

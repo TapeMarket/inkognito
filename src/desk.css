@@ -1,0 +1,80 @@
+.app .mode{order:1}
+.app header #account{order:2}
+.app .dock{display:none}
+.app .fork{background:#321478;padding:7px 12px;font-size:13px;letter-spacing:.01em}
+.app #focusCoin{background:radial-gradient(ellipse at 82% 100%,#7d48fc,transparent 58%),linear-gradient(112deg,#3b0d91,#601ce8)}
+.app #summary dd,.app #terms,.app #activity,.app .quotePrice{font-variant-numeric:tabular-nums}
+.app #focusCoin:after{position:absolute;content:'';inset:-72% -6% -92% 66%;border:1px solid #fff3;border-radius:50%;rotate:-18deg;box-shadow:0 0 0 14px #ffffff0f,0 0 0 36px #ffffff09;z-index:-1}
+.app .bar h2{font-size:27px}
+.app .row,.app .filters button{font-variant-numeric:tabular-nums}
+.app .row:not(.head){height:59px}
+.app .tabs button{position:relative;border-bottom:0}
+.app .tabs button:after{content:'';position:absolute;inset:auto 10% 0;height:3px;background:var(--accent);border-radius:8px;scale:0 1;transition:scale .25s}
+.app .tabs button[aria-selected=true]:after{scale:1}
+.app .tabs button:hover,.app .tabs [aria-selected=true]{background:#f4efff}
+.app .pane{gap:13px}
+.app .box{transition:box-shadow .24s,border-color .24s}
+.app .box:focus-within{box-shadow:0 0 0 3px #8f64ff22}
+.app .coin:after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;rotate:45deg;translate:0 -2px}
+.app #amt,.app .get{font:740 32px InkDisplay;letter-spacing:-.04em}
+.app .get{white-space:nowrap}
+.app #terms{font-size:14px;color:var(--fg)}
+.app #terms dd{font-weight:680}
+.app .go[aria-busy=true]{background:#5025bd;color:#fff}
+.app .go[aria-busy=true]:before{content:'';display:inline-block;width:12px;height:12px;border:2px solid #fff6;border-top-color:white;border-radius:50%;margin-right:9px;animation:spin .85s linear infinite}
+@keyframes spin{to{rotate:1turn}}
+.app #msg:not(:empty){border-radius:12px;padding:12px;text-align:left;background:#f2ecff;color:#512594}
+.app #msg.bad:not(:empty){color:#982647;background:#ffeff5}
+.app .dismiss{float:right;width:34px;height:34px;border-radius:50%;background:#ece6fd;color:#50239e;font-size:24px;line-height:1}
+.app dialog h2{line-height:34px}
+.app dialog .opt b{overflow:hidden;text-overflow:ellipsis}
+.app #activity{background:white;border:1px solid var(--edge);border-radius:18px;padding:15px 20px}
+#activity summary{font-weight:740;cursor:pointer}
+#count{float:right;color:var(--accent)}
+#activity ol{list-style:none;padding:0;max-height:210px;overflow:auto}
+#activity li{border-top:1px solid var(--edge);display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;font-size:14px;gap:12px;overflow-wrap:anywhere}
+#activity small{display:block;color:var(--fg)}
+#activity p{font-size:13px;color:var(--fg);margin-top:12px}
+#markets,#desk,#chart{scroll-margin-top:12px}
+@media(prefers-reduced-motion:no-preference){
+ .app #summary .identity,.app #summary dl,.app .pane,.app dialog[open],.app #activity[open] ol{animation:arrive .32s ease-out backwards}
+ .app #summary dl{animation-delay:.06s}
+ @keyframes arrive{from{translate:0 6px}}
+}
+html[data-mode=night]:has(.app),[data-mode=night] .app{background:#100e1a;--line:#39314d;--red:#ba9aff;--down:#ff8caa;scrollbar-color:#61537f #231d34}
+[data-mode=night] .app :is(.market,#desk,#held,dialog,.dex,#activity,.coin,.dock){background:#1b1729;color:var(--ink);border-color:#39314d}
+[data-mode=night] .app :is(.box,#find,dialog input,.row.head,.cuts button,.go:disabled,.tabs [aria-selected=true],.tabs button:hover,.opt:hover,#chartToggle:hover){background:#29233b;color:#eee9ff}
+[data-mode=night] .app .go:not(:disabled){background:#6c2deb;color:white}
+[data-mode=night] .app :is(.filters button,.row small,.provider,.dexLinks,.guide,#estimate,.star){color:#c6bedc}
+[data-mode=night] .app :is(.filters button[aria-pressed=true],.star[aria-pressed=true],#chartToggle,.chev,.dexLinks a,.guide a,.head button[aria-pressed=true],.tabs button[aria-selected=true],.row[aria-pressed=true] .nm b,#resetMarket){color:#cfbaff}
+[data-mode=night] .app .row:not(.head):hover,[data-mode=night] .app .row[aria-pressed=true]{background:#32244e;color:white}
+[data-mode=night] .app .filters button[aria-pressed=true]{border-color:#bc98ff}
+[data-mode=night] .app .up{color:#65dfb3}
+[data-mode=night] .app #chartToggle svg{color:#bea0ff}
+[data-mode=night] .app input::placeholder{color:#afa5c5}
+[data-mode=night] .app .cuts button:hover{background:#453367}
+[data-mode=night] .app .symbol .star{color:white}
+@media(max-width:960px){
+ .app .dock{display:flex;position:fixed;inset:auto 0 0;z-index:5;justify-content:space-evenly;gap:0;margin:0;padding:6px 8px calc(7px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--edge);box-shadow:0 -5px 25px #3417580b}
+ .dock a:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;width:33%;border-radius:12px;font-size:13px}
+ .dock a[data-current]{background:#7d48ff1f;color:var(--accent)}
+ .dock svg{width:17px}
+ .app main{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+ .app .bar h2{font-size:21px}
+ .app .pane{gap:10px}
+ .app header{gap:9px}
+ .app header .mode{margin-left:auto}
+ .app header #account{margin-left:0}
+ .app #amt,.app .get{font-size:28px}
+ .app .fork{font-size:12px}
+ .app #account span{display:none}
+}
+@media(max-width:375px){.app header{padding:0 10px;gap:5px}.app #account button{padding:0 10px;font-size:12px}.app .word{font-size:18px}.app .word img{width:29px}.app .dock a{font-size:12px}}
+
+
+#hint{font-size:14px;color:var(--fg);text-align:center}
+#hint:empty{display:none}
+#hint button{color:var(--accent);font-weight:750}
+[data-mode=night] .app :is(#find,dialog input){border-color:#49405e}
+[data-mode=night] .app .mode{border-color:var(--edge);background:#262038;color:var(--ink)}
+@media(max-width:960px){.app .dock{padding-bottom:calc(7px + env(safe-area-inset-bottom))}html:has(.app){scroll-padding-bottom:85px}}

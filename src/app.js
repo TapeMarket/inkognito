@@ -1,4 +1,4 @@
-import '@fontsource-variable/special-gothic'; import './base.css'; import './app.css'; import './identity.css'; import './terminal.css'; import './markets.css'; import {showHistory} from './history.js';
+import '@fontsource-variable/special-gothic'; import './base.css'; import './app.css'; import './identity.css'; import './terminal.css'; import './markets.css'; import './desk.css'; import {showHistory} from './history.js';
 import {utils, Wallet, providers} from 'ethers';
 import {demo} from './demo.js';
 const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -23,7 +23,7 @@ function desk() {
 <div class="pane">${box(t === 'Deposit' ? 'Amount' : t === 'Withdraw' ? 'Amount' : 'You pay', t === 'Sell' ? pick : eth)}
 <small id="estimate"></small><div class="cuts">${[25, 50, 75, 100].map(p => `<button data-cut="${p}">${p === 100 ? 'Max' : p + '%'}</button>`).join('')}</div>
 ${t === 'Buy' ? get(pick) : t === 'Sell' ? get(eth) : t === 'Withdraw' ? `<div class="box"><label for="to">Send to</label><input id="to" spellcheck="false" autocomplete="off" placeholder="A new wallet address" value="${esc(S.to)}"></div>` : ''}
-<dl id="terms"></dl><button class="go" id="go"></button><p class="msg" id="msg" role="status"></p></div>`;
+<dl id="terms"></dl><button class="go" id="go"></button><p class="msg" id="msg" role="status"></p><div id="hint"></div></div>`;
   $('#amt').value = S.amount; paint();
 }
 function paint() {
@@ -46,7 +46,15 @@ function paint() {
   let label = !S.address ? 'Connect wallet' : !S.open ? 'Sign to unlock' : S.tab === 'Deposit' ? 'Deposit ETH' : S.tab === 'Withdraw' ? 'Withdraw ETH' : S.tab + ' privately';
   let off = !!S.busy; if (can && !S.busy) { if (trade && !S.coin) label = 'Pick a coin'; else if (!wei()) { label = 'Enter an amount'; off = true; } else if (over) { label = S.tab === 'Deposit' ? 'Over your balance or the limit' : S.tab === 'Buy' && !Number(S.bal[WETH] || 0) ? 'Deposit ETH first' : 'Not enough private balance'; off = !(S.tab === 'Buy' && !Number(S.bal[WETH] || 0)); } else if (S.tab === 'Withdraw' && !utils.isAddress(S.to)) { label = 'Add a receiving address'; off = true; } else if (S.tab !== 'Deposit' && !q) { off = true; label = 'Getting a price'; } }
   if (LOOK && label === 'Connect wallet') label = 'Try the demo';
-  go.textContent = S.busy || label; go.disabled = off;
+  if(LOOK&&can&&!S.busy&&S.tab==='Buy'&&!Number(S.bal[WETH]||0)&&!wei()){
+    label='Deposit ETH first'
+    off=false
+  }
+  $('#hint').innerHTML=(!LOOK||S.busy||!can)?'':
+    S.tab==='Deposit'&&S.msg.startsWith('Deposited')?'<button data-tab="Buy">Back to trading →</button>':
+    S.tab==='Deposit'?'Use the simulated ETH in your demo wallet.':
+    S.tab==='Buy'&&!Number(S.bal[WETH]||0)?'Move demo ETH into your private balance to try a swap.':''
+  go.textContent = S.busy || label; go.disabled = off; go.setAttribute('aria-busy',String(!!S.busy)); $('#amt').disabled=!!S.busy;
   $('#msg').className = 'msg' + (S.bad ? ' bad' : ''); $('#msg').innerHTML = S.msg;
   const rows = Object.entries(S.bal).filter(([a, v]) => a === WETH || BigInt(v) > 0n);
   $('#held').hidden = !S.open; $('#held').className = S.shut ? 'shut' : '';
@@ -69,7 +77,7 @@ function star(c){
 function renderSummary(){
   const c=S.coin
   if(!c)return
-  if(LOOK) showHistory(c)
+  if(LOOK) showHistory(c); $('.dock a[href="#chart"]').hidden=$('#chart').hidden
   const key=JSON.stringify([c,S.eth,saved.has(c.address)])
   if(key===lastSummary)return
   lastSummary=key
@@ -179,28 +187,38 @@ async function unlock() {
     S.busy = 'Reading the pool'; paint(); S.open = true; take(await ask('sync')); S.busy = ''; note(''); requote(0);
   } catch (e) { S.busy = ''; S.open = false; console.debug(e.stack); note(esc(e.message?.slice(0, 110) || 'Signature refused'), true); }
 }
-function leave() { ask('lock'); Object.assign(S, {wallet: null, address: null, open: false, bal: {}, spend: {}, amount: '', to: '', quote: null, pub: null}); note(''); desk(); }
+function receipt(tab,amount,coin){
+  const item=document.createElement('li')
+  const label={Buy:'Bought '+coin.ticker,Sell:'Sold '+coin.ticker,Deposit:'Deposited ETH',Withdraw:'Withdrew ETH'}[tab]
+  const time=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})
+  item.innerHTML='<span>'+esc(label)+'<small>'+time+'</small></span><b>'+esc(num(Number(amount)))+' '+(tab==='Sell'?esc(coin.ticker):'ETH')+'</b>'
+  const log=$('#activity ol')
+  log.prepend(item)
+  $('#count').textContent=log.children.length
+  $('#activity').hidden=false
+}
+function leave() { $('#activity').hidden=true; $('#activity').open=false; $('#activity ol').replaceChildren(); ask('lock'); Object.assign(S, {wallet: null, address: null, open: false, bal: {}, spend: {}, amount: '', to: '', quote: null, pub: null}); note(''); desk(); }
 async function act() {
   if (!S.address) return connect(); if (!S.open) return unlock(); if (!S.coin && (S.tab === 'Buy' || S.tab === 'Sell')) return picker();
   if (S.tab === 'Buy' && !Number(S.bal[WETH] || 0)) { S.tab = 'Deposit'; S.quote = null; return desk(); }
-  const tab = S.tab, q = S.quote; let done; S.stick = false; S.msg = ''; S.bad = false; clearTimeout(qt); qn++;
+  const tab = S.tab, q = S.quote, spent=S.amount, asset=S.coin; let done; S.stick = false; S.msg = ''; S.bad = false; clearTimeout(qt); qn++;
   try {
-    if (tab === 'Deposit') { S.busy = 'Confirm in your wallet'; paint(); const h = await S.wallet.send(await ask('depositTx', String(wei()))); S.busy = 'Depositing'; paint(); const r = await rpc.waitForTransaction(h, 1, 120000); if (r.status !== 1) throw Error('reverted'); await pubBal(); take(await ask('sync', r.blockNumber)); done = 'Deposited. Waiting before you trade makes you harder to match.'; }
-    else if (tab === 'Withdraw') { S.busy = 'Making the proof'; paint(); await ask('withdraw', {amount: String(wei()), to: S.to}); done = 'Withdrawn.'; }
-    else { S.busy = 'Making the proof'; paint(); await ask('trade', {coin: S.coin, buy: tab === 'Buy', amount: String(wei()), minOut: String(BigInt(q.out) * 95n / 100n)}); done = (tab === 'Buy' ? 'Bought ' : 'Sold ') + esc(S.coin.ticker) + '. The relay sent it, not your wallet.'; }
-    S.amount = ''; S.quote = null; S.busy = ''; take(await ask('sync')); S.msg = done; desk();
+    if (tab === 'Deposit') { S.busy = 'Confirm in your wallet'; paint(); const h = await S.wallet.send(await ask('depositTx', String(wei()))); S.busy = 'Depositing'; paint(); const r = await rpc.waitForTransaction(h, 1, 120000); if (r.status !== 1) throw Error('reverted'); await pubBal(); take(await ask('sync', r.blockNumber)); done = LOOK?'Deposited into your simulated balance.':'Deposited. Waiting before you trade makes you harder to match.'; }
+    else if (tab === 'Withdraw') { S.busy = 'Making the proof'; paint(); await ask('withdraw', {amount: String(wei()), to: S.to}); done = LOOK?'Withdrawn in the simulation.':'Withdrawn.'; }
+    else { S.busy = 'Making the proof'; paint(); await ask('trade', {coin: S.coin, buy: tab === 'Buy', amount: String(wei()), minOut: String(BigInt(q.out) * 95n / 100n)}); done = (tab === 'Buy' ? 'Bought ' : 'Sold ') + esc(S.coin.ticker) + (LOOK?' in the simulation.':'. The relay sent the trade.'); }
+    if(LOOK)receipt(tab,spent,asset||{ticker:'ETH'}); S.amount = ''; S.quote = null; S.busy = ''; take(await ask('sync')); S.msg = done; desk();
   } catch (e) { S.busy = ''; S.stick = true; console.debug('act', e.stack); note(say[e.message] || (e.code === 4001 || /reject|denied/i.test(e.message) ? 'Cancelled in your wallet' : 'That did not go through: ' + esc(e.message.slice(0, 80))), true); requote(1500); }
 }
 document.addEventListener('keydown', e => { const t = e.target.closest?.('[role=tab]'), d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (!t || !d || S.busy) return; const all = [...document.querySelectorAll('[role=tab]')], next = all[(all.indexOf(t) + d + 4) % 4].dataset.tab; $(`[data-tab=${next}]`).click(); $(`[data-tab=${next}]`).focus(); });
 function picker() {
-  const d = $('#pick'), draw = f => { d.querySelector('div').innerHTML = S.coins.filter(c => !f || (c.name + ' ' + c.ticker + ' ' + c.address).toLowerCase().includes(f)).slice(0, 100).map(c => `<button class="opt" data-coin="${c.address}">${pic(c)}<b>${esc(c.ticker)}</b><span>${c.mcap ? usd(c.mcap) : ''}</span></button>`).join(''); };
-  d.innerHTML = '<h2>Pick a coin</h2><input placeholder="Name, ticker or address" aria-label="Find a coin"><div></div>'; draw(''); d.querySelector('input').oninput = e => draw(e.target.value.trim().toLowerCase()); d.onclick = e => { if (e.target === d) d.close(); }; d.showModal();
+  const d = $('#pick'), draw = f => { d.querySelector('div').innerHTML = S.coins.filter(c => !f || (c.name + ' ' + c.ticker + ' ' + c.address).toLowerCase().includes(f)).slice(0, 100).map(c => `<button class="opt" data-coin="${c.address}">${pic(c)}<b>${esc(c.ticker)}</b><span>${c.mcap ? usd(c.mcap) : ''}</span></button>`).join('') || '<p>No matching coins</p>'; };
+  d.innerHTML = '<h2>Pick a coin</h2><input placeholder="Name, ticker or address" aria-label="Find a coin"><div></div>'; d.querySelector('h2').insertAdjacentHTML('beforeend','<button class="dismiss" aria-label="Close coin picker">×</button>'); d.querySelector('.dismiss').onclick=()=>d.close(); draw(''); d.querySelector('input').oninput = e => draw(e.target.value.trim().toLowerCase()); d.onclick = e => { if (e.target === d) d.close(); }; d.showModal();
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; if (S.busy && !b.dataset.coin) return;
   if (b.dataset.tab) { if (b.dataset.tab !== S.tab) { S.tab = b.dataset.tab; S.stick = false; S.amount = ''; S.quote = null; S.msg = ''; desk(); } }
   else if (b.dataset.cut) { const p = BigInt(b.dataset.cut); S.amount = utils.formatEther(max() * p / 100n).replace(/\.0$/, ''); $('#amt').value = S.amount; requote(0); }
-  else if (b.dataset.coin && !S.busy) { if(S.tab!=='Buy'&&!$('#pick').open) S.amount=''; S.coin = S.coins.find(c => c.address === b.dataset.coin); if ($('#pick').open) $('#pick').close(); else { S.tab = 'Buy'; if (innerWidth <= 960) scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}); } S.msg = ''; desk(); list(); requote(0); }
+  else if (b.dataset.coin && !S.busy) { if(S.tab!=='Buy'&&!$('#pick').open) S.amount=''; S.coin = S.coins.find(c => c.address === b.dataset.coin); if ($('#pick').open) $('#pick').close(); else { S.tab = 'Buy'; if(innerWidth<=960)document.querySelectorAll('.dock a').forEach(a=>a.toggleAttribute('data-current',a.hash==='#desk')); if (innerWidth <= 960) scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}); } S.msg = ''; desk(); list(); requote(0); }
   else if (b.id === 'go') act(); else if (b.dataset.do === 'connect') connect(); else if (b.dataset.do === 'leave') leave(); else if (b.dataset.do === 'pick') picker(); else if (b.dataset.do === 'eye') { S.shut = !S.shut; paint(); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'amt') { const v = e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''); if (v !== e.target.value) e.target.value = v; S.amount = v; S.stick = false; requote(); } else if (e.target.id === 'to') { S.to = e.target.value.trim(); paint(); } else if (e.target.id === 'find') { S.limit = 80; $('#list').scrollTop = 0; list(); } });
@@ -208,13 +226,25 @@ async function coins() { try { const j = LOOK ? await fetch('/api/coins').then(r
     const status=$('#feedStatus')
     status.hidden=!j.snapshot
     status.textContent=j.snapshot?'Saved prices from '+new Date(j.snapshot).toLocaleString():''
-    const first = !S.coins.length; S.coins = j.coins; S.eth = j.ethUsd; S.coin = j.coins.find(c => c.address === (S.coin?.address)) || S.coin || j.coins[0]; if (first) desk(); else paint(); list(); } } catch {
+    const first = !S.coins.length; S.coins = j.coins; S.eth = j.ethUsd; S.coin = j.coins.find(c => c.address === (S.coin?.address)) || S.coin || j.coins[0]; if (first) desk(); else paint(); list(); if(first) openSection(location.hash); } } catch {
     const status=$('#feedStatus')
     if(!S.coin)$('#summary').textContent='Waiting for market data…'
     status.hidden=false
     status.textContent=S.coins.length?'Prices may be out of date.':'Prices unavailable. Retrying shortly.'
   } }
+function openSection(hash){
+  if(!['#chart','#markets','#desk'].includes(hash))return
+  const el=$(hash)
+  if(hash==='#chart' && !el.hidden && $('#chartPanel').hidden)$('#chartToggle').click()
+  if(el.hidden)return
+  document.querySelectorAll('.dock a').forEach(a=>a.toggleAttribute('data-current',a.hash===hash))
+  requestAnimationFrame(()=>el.scrollIntoView({block:'start'}))
+}
+document.querySelector('.dock').onclick=e=>{
+  const a=e.target.closest('a')
+  if(a){e.preventDefault();openSection(a.hash)}
+}
 desk(); coins(); setInterval(() => document.hidden || coins(), LOOK ? 90000 : 45000);
-if (LOOK) document.body.insertAdjacentHTML('afterbegin', '<aside class="fork" aria-label="Notice">Demo with pretend money. Real trading is not open yet.</aside>');
+if (LOOK) document.body.insertAdjacentHTML('afterbegin', '<aside class="fork" aria-label="Notice">Demo mode · Simulated balances. No real funds.</aside>');
 const booted = ask('start', {api: new URL(API, location.href).href, rpcUrl: RPC, circuits: new URL('/circuit/', location.href).href}).then(async d => { S.dep = d; if (d.preview && !LOOK) document.body.insertAdjacentHTML('afterbegin', '<aside class="fork" aria-label="Notice">Preview on a copy of Ink. Play money only.</aside>'); desk(); ask('sync').then(s => { if (!S.open) take(s); requote(0); }).catch(() => {}); }).catch(() => note('Cannot reach the relay', true));
 setInterval(async () => { if (!S.busy && !document.hidden && S.dep) try { take(await ask('sync')); if (S.quote && S.open) { await pubBal(); } } catch {} }, 12000);

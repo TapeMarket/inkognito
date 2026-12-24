@@ -17,6 +17,15 @@ try {
   await click('[data-tab=Sell]'); await click('[data-cut="100"]'); await until('^Sell privately$'); await click('#go'); await until('Sold', '#msg'); lap('sell');
   await click('[data-tab=Withdraw]'); await click('[data-cut="100"]'); await until('^Withdraw ETH$'); await click('#go'); await until('Withdrawn', '#msg'); lap('withdraw');
   assert.equal(await p.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth)), 0, 'sideways'); assert.deepEqual([...outside], [], 'talks to outside hosts');
+  assert.equal(await p.$$eval('#activity li', rows=>rows.length),4);
+  await click('#activity summary');
+  await click('[data-do=leave]');
+  assert.equal(await p.$$eval('#activity li', rows=>rows.length),0);
+  assert.equal(await p.$eval('#activity', el=>el.hidden),true);
+  await click('.mode');
+  assert.equal(await p.$eval('.mode',el=>el.getAttribute('aria-pressed')),'true');
+  await click('.mode');
+  await p.evaluate(()=>Promise.allSettled(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished)));
   let axe = 'skipped'; if (!slow) { await p.evaluate(readFileSync(req.resolve('axe-core/axe.min.js'), 'utf8')); axe = await p.evaluate(async () => (await axe.run()).violations.map(v => v.id + ' x' + v.nodes.length + ' ' + v.nodes[0].target)); }
   if (!slow) { await p.goto(URLS, {waitUntil: 'load'}); await click('[data-view=you]'); assert.match(await p.$eval('#ledger tbody', e => e.textContent), /You/); assert.equal(await p.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth)), 0, 'home sideways'); await p.evaluate(readFileSync(req.resolve('axe-core/axe.min.js'), 'utf8')); axe.push(...await p.evaluate(async () => (await axe.run()).violations.map(v => 'home ' + v.id + ' x' + v.nodes.length + ' ' + v.nodes[0].target))); }
   assert.deepEqual(errs, []); console.log(JSON.stringify({ok: true, slow, mobile, down: !!process.env.DOWN, ms: T, axe}));

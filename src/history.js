@@ -16,6 +16,7 @@ function display(open){
   frame.title=name.textContent+' on DEX Screener'
   frame.referrerPolicy='no-referrer'
   frame.src=url+'?embed=1&theme=light&info=0&trades=0&chartLeftToolbar=0&chartTheme=light&chartDefaultOnMobile=1&chartType=usd&interval=15&chartStyle=1&loadChartSettings=0'
+  if(document.documentElement.dataset.mode==='night')frame.src=frame.src.replace('theme=light','theme=dark').replace('chartTheme=light','chartTheme=dark')
   slot.append(frame)
 }
 toggle.onclick=()=>display(panel.hidden)
@@ -31,3 +32,5 @@ export function showHistory(coin){
   link.href=url
   display(valid&&!panel.hidden)
 }
+
+document.addEventListener('themechange',()=>{if(!panel.hidden)display(true)})
