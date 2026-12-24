@@ -1,0 +1,6 @@
+// 24 people deposit at the same moment. Fork only.
+const B = require('../chain/base.cjs'), {ethers} = B, z = '0x' + '00'.repeat(32);
+(async () => { const rpc = new ethers.providers.JsonRpcProvider('http://127.0.0.1:18650', 57073); rpc.pollingInterval = 300; const c = await (await fetch('http://127.0.0.1:8795/v1/config')).json(), v = ethers.utils.parseEther('0.01');
+  const ws = Array.from({length: 24}, () => ethers.Wallet.createRandom().connect(rpc)); await Promise.all(ws.map(w => rpc.send('anvil_setBalance', [w.address, ethers.utils.hexValue(ethers.utils.parseEther('1'))])));
+  const rs = await Promise.all(ws.map(async w => { const D = new ethers.Contract(c.deposit, c.abis.deposit, w), npk = ethers.utils.hexZeroPad(ethers.utils.hexlify(ethers.utils.randomBytes(30)), 32); const t = await D.deposit({preimage: {npk, token: {tokenType: 0, tokenAddress: c.weth, tokenSubID: 0}, value: v}, ciphertext: {encryptedBundle: [z, z, z], shieldKey: z}}, {value: v, gasLimit: 1300000}); return rpc.waitForTransaction(t.hash); }));
+  const used = rs.map(r => +r.gasUsed), per = {}; rs.forEach(r => per[r.blockNumber] = (per[r.blockNumber] || 0) + 1); console.log(JSON.stringify({rush: rs.length, landed: rs.filter(r => r.status).length, maxGas: Math.max(...used), perBlock: Object.values(per)})); process.exit(rs.every(r => r.status) ? 0 : 1); })();

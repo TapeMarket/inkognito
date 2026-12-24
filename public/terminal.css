@@ -1,0 +1,41 @@
+﻿html:has(.app),.app{background:#f4f1fc;--line:#e4ddf0;--red:#6725f6;--down:#b52049;scrollbar-color:#c3b4e9 #f8f6ff}
+.app header{height:78px;background:var(--paper);padding:0 max(calc((100vw - 1300px)/2),3%);gap:30px}
+.app header .chain{margin-left:auto}.app header nav{margin-right:0}
+.app .fork{background:#321679;color:white;padding:9px 14px;font-weight:650;font-size:14px}
+.app main{padding-top:30px;grid-template-columns:minmax(0,1fr) 404px;gap:26px}
+.app .word{font-size:27px}
+.app h2{font:770 26px InkDisplay;letter-spacing:-.05em}
+.app .market,.app #desk,.app #held,.app dialog{background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 26px #23056106}
+.app .bar{padding:18px 20px;gap:10px}
+.app #find,.app dialog input,.app #to{color:var(--ink)}
+.app #find,.app dialog input{background:#faf9ff;border:1px solid #ddd6ed;border-radius:12px;padding:0 15px;height:42px}
+.app input::placeholder{color:#746886}
+.app .row{border-color:var(--line);height:62px;font-weight:610}
+.app .row.head{height:40px;color:#625577;background:#faf9ff;font-weight:650;font-size:13px}
+.app .row:hover:not(.head){background:#f6f2ff}
+.app .row[aria-pressed=true]{background:#eee7ff;color:#4b1dae}
+.app .up{color:#077854}.app .logo{width:34px;height:34px;background:#eee6ff}
+.app .box{background:#faf8ff;border:1px solid var(--edge);border-radius:13px;padding:16px}
+.app .box:focus-within{border-color:var(--accent)}
+.app #amt{font-size:32px;letter-spacing:-.055em}
+.app .tabs button{height:56px;font-weight:680}
+.app .tabs [aria-selected=true],.app #held button{color:var(--accent)}
+.app .pane,.app #held{padding:20px}
+.app .go{border-radius:32px;background:var(--accent);color:white;height:51px}
+.app .go:hover:not(:disabled){background:#4b16cb}
+.app .go:disabled{background:#ebe5fb;color:#67578a}
+.app .cuts button{border-radius:9px;color:#5124ba;background:#f2ecff;border:0;font-weight:670}
+.app .cuts button:hover{background:#e2d7ff}
+.app dialog{color:var(--ink);margin:auto}.app dialog::backdrop{background:#14053082}
+.app :focus-visible{outline-color:var(--accent)}.app button:disabled{cursor:default}
+@media(max-width:960px){.app main{grid-template-columns:1fr;padding:16px}.app header{gap:12px}.app .market{height:560px}}
+@media(max-width:710px){.app header .chain{display:none}.app header{height:70px}.app .word{font-size:22px;gap:3px}.app .word img{width:34px;height:34px}.app #account{gap:6px;flex-wrap:wrap;justify-content:flex-end;font-size:12px}.app #account button{padding:0 13px;height:38px;font-size:13px}.app main{padding:12px;gap:14px}.app .fork{font-size:12px}.app .bar{padding:14px}.app #find{min-width:0;padding:0 10px;font-size:13px}.app .row{font-size:13px;padding:0 12px;gap:6px;grid-template-columns:minmax(0,1fr) 73px 58px}.app .row.head{font-size:12px}.app .pane{padding:15px}}
+.app .coin{border:1px solid var(--edge);background:white;border-radius:22px;max-width:60%;overflow:hidden}
+.app .coin:hover{border-color:var(--accent)}
+.app .coin .logo{width:24px;height:24px}
+.app .opt{border-color:var(--line)}
+.app .opt:hover{background:#f1ebff}
+.app .row small{color:#675c79}
+.app #desk,.app .market,.app main>aside,.app #held,.app .box,.app .pane{min-width:0}
+@media(max-width:850px){.app header nav{display:none}.app header .chain{margin-left:auto}.app header #account{margin-left:auto}.app main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:370px){.app .tabs button{font-size:13px}.app .box{padding:10px}.app .word{font-size:19px}.app #account span{display:none}}

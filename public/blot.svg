@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="65 34 550 530" fill="none" aria-hidden="true">
+<defs>
+<pattern id="screen" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(25)"><circle cx="3" cy="3" r="1.75" fill="#260684"/></pattern>
+<pattern id="dotted" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(23)"><circle cx="4" cy="4" r="1.5" fill="#bbaaff"/></pattern>
+<path id="spirit" d="M170 378C145 346 164 322 117 307C67 292 74 250 111 253C138 255 145 242 120 210C75 152 114 99 185 128C239 150 243 145 263 108C283 70 308 76 326 113C339 141 358 114 373 95C405 54 435 83 425 126C419 151 460 145 503 129C585 98 612 150 559 208C519 252 534 264 569 249C612 230 628 282 584 301C541 320 522 341 504 379C490 409 508 412 515 434C526 472 490 483 473 450C453 411 422 431 425 471C428 529 370 533 349 489C334 458 319 469 311 486C293 523 247 507 248 466C249 420 226 421 208 447C185 479 148 452 174 423C191 403 182 396 170 378Z"/>
+<clipPath id="inside"><use href="#spirit"/></clipPath>
+<path id="eye" d="M194 260Q191 249 206 249C248 249 305 274 320 308C327 325 309 341 287 339C245 335 202 292 194 260Z"/>
+</defs>
+<g transform="rotate(-9 337 298)"><use href="#spirit" fill="#682dff"/><g fill="white"><use href="#eye"/><use href="#eye" transform="translate(677 0) scale(-1 1)"/></g></g></svg>

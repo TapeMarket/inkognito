@@ -1,0 +1,22 @@
+﻿@font-face{font-family:InkText;src:url(/dm-sans.woff2);font-weight:100 1000;font-display:swap}
+@font-face{font-family:InkDisplay;src:url(/bricolage-grotesque.woff2);font-weight:200 800;font-display:swap}
+:root{--accent:#6725f6;--ink:#180d2a;--fg:#504661;--paper:#fbfaff;--edge:#dbd4ec;color-scheme:light}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--paper);color:var(--ink);font:500 16px/1.55 InkText,Arial,sans-serif;scroll-padding-top:32px}
+button,input,select{font:inherit;color:inherit}
+button,a{cursor:pointer;color:inherit;border:0;background:none;text-decoration:none;padding:0;transition:background .2s,color .2s,transform .25s,box-shadow .25s}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #986dff;outline-offset:4px}
+::selection{background:#d7c8ff;color:#281556}
+.word{display:flex;align-items:center;width:max-content;font:800 30px/1 InkDisplay,sans-serif;letter-spacing:-.065em;gap:7px}
+.word img{width:49px;height:49px;transition:transform .35s}
+.word:hover img{transform:rotate(-15deg) scale(1.09)}
+.btn,#account button{display:inline-flex;align-items:center;justify-content:center;gap:17px;background:var(--accent);border-radius:100px;padding:0 23px;height:47px;font:700 15px InkText,sans-serif;color:white;white-space:nowrap;box-shadow:inset 0 -2px #3a12ac40}
+.arrow{width:18px;height:18px;transition:transform .25s}
+.btn:hover,#account button:hover{background:#5012dc;transform:translateY(-2px);box-shadow:0 7px 20px #5721ec30}
+.btn:hover .arrow{transform:translate(2px,-2px)}
+nav,.chain{display:flex;align-items:center;font-size:15px;gap:30px;font-weight:650}
+nav a:hover,.actions>a:not(.btn):hover{color:var(--accent)}
+.chain{width:max-content;gap:8px;color:#5221c6;font-weight:720}
+.chain img{width:25px;height:25px;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

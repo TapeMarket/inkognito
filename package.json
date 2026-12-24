@@ -1,0 +1,42 @@
+{
+  "name": "incognito",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/demo.mjs",
+    "preview": "vite preview --outDir dist-look",
+    "build:fork": "vite build",
+    "check": "node scripts/check.mjs",
+    "launch": "node scripts/launch.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:ui": "node qa/demo.mjs",
+    "contracts": "node scripts/contracts.mjs",
+    "dev:demo": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.0.1",
+    "@noble/ed25519": "1.7.3",
+    "@noble/hashes": "1.8.0",
+    "circomlibjs": "0.1.7",
+    "ethers": "5.7.2",
+    "snarkjs": "0.7.5"
+  },
+  "devDependencies": {
+    "vite": "7.3.8",
+    "vite-plugin-node-polyfills": "0.24.0",
+    "@fontsource/dela-gothic-one": "5.3.1",
+    "@fontsource-variable/special-gothic": "5.3.1",
+    "@openzeppelin/contracts": "4.8.3",
+    "@openzeppelin/contracts-upgradeable": "4.8.3",
+    "solc": "0.8.17",
+    "typescript": "5.9.2",
+    "ts-node": "10.9.2",
+    "puppeteer-core": "24.37.5",
+    "axe-core": "4.11.1",
+    "railgun-circuit-test-artifacts": "file:chain/artifacts"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

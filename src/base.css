@@ -1,0 +1,9 @@
+:root{--red:#e4061c;--line:#2b2b2b;--down:#ff5a62;color-scheme:dark;scrollbar-color:#444 #000}
+*{box-sizing:border-box;margin:0}html{background:#000;scroll-behavior:smooth;scroll-padding-top:84px}body{background:#000;color:#fff;font:400 16px/1.55 'Special Gothic Variable',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}a{color:inherit}:focus-visible{outline:2px solid #fff;outline-offset:3px}[hidden]{display:none!important}h1,h2,h3{font-weight:600;line-height:1.15}
+header{display:flex;align-items:center;gap:32px;height:64px;padding:0 32px;background:#000;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:4}.word{display:inline-flex;align-items:center;gap:9px;font-size:18px;font-weight:650;text-decoration:none}.word img{width:30px;height:30px}
+nav{display:flex;gap:26px;margin:0 auto 0 8px;font-size:15px}nav a{text-decoration:none}nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.btn,#account button{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;background:#fff;color:#000;font-weight:600;font-size:15px;text-decoration:none;border-radius:4px}.btn:hover,#account button:hover{background:var(--red);color:#fff}.btn.line{background:#000;color:#fff;box-shadow:inset 0 0 0 1px #fff}.btn.line:hover{background:#fff;color:#000}
+.fork{text-align:center;padding:7px 16px;font-size:14px;border-bottom:1px solid var(--line)}
+@media(max-width:820px){header{padding:0 16px;height:60px;gap:12px}nav{display:none}header .btn,#account{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}

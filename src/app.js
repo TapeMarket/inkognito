@@ -1,0 +1,127 @@
+import '@fontsource-variable/special-gothic'; import './base.css'; import './app.css'; import './identity.css'; import './terminal.css';
+import {utils, Wallet, providers} from 'ethers';
+import {demo} from './demo.js';
+const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const API = import.meta.env.VITE_API || '/api', RPC = new URL(import.meta.env.VITE_RPC || '/rpc', location.href).href, CHAIN = '0xdef1', WETH = '0x4200000000000000000000000000000000000006';
+const S = {tab: 'Buy', coins: [], eth: 0, coin: null, amount: '', to: '', wallet: null, address: null, open: false, bal: {}, spend: {}, busy: '', msg: '', bad: false, quote: null, pub: null, deposits: null, shut: true, limit: 80};
+const LOOK = import.meta.env.VITE_LOOK || ''; // the public demo: pretend money, no relay, no chain
+const worker = LOOK ? demo(WETH, () => S.eth) : new Worker(new URL('./worker.js', import.meta.url), {type: 'module'}), waiting = new Map(); let seq = 0;
+worker.onmessage = ({data: d}) => { if (d.step) { S.busy = d.step === 'proving' ? 'Making the proof' : 'Sending through the relay'; return paint(); } const w = waiting.get(d.id); waiting.delete(d.id); d.err ? w[1](Error(d.err)) : w[0](d.ok); };
+const ask = (m, a) => new Promise((y, n) => { waiting.set(++seq, [y, n]); worker.postMessage({id: seq, m, a}); });
+const say = {not_enough: 'Not enough private balance', price_moved: 'Price moved. Try again', no_route: 'This coin will not trade that amount', too_small: 'Too small to cover the network cost', relay_paused: 'Relay is paused', relay_needs_gas: 'Relay is out of gas', quote_expired: 'Quote expired. Try again', gas_spike: 'Network cost is too high right now', sync_mismatch: 'Pool data does not match the chain', still_pending: 'Still pending. Do not resend yet'};
+const num = (x, d = 5) => x >= 1e9 ? (x / 1e9).toFixed(2) + 'B' : x >= 1e6 ? (x / 1e6).toFixed(2) + 'M' : x >= 1e4 ? (x / 1e3).toFixed(1) + 'K' : String(+x.toPrecision(d)), usd = x => '$' + (x < 1 && x > 0 ? '<1' : num(Math.round(x), 4)), f18 = w => Number(utils.formatEther(w || 0));
+const pic = c => { const m = /^(?:ipfs:\/\/)?((?:Qm|baf)[a-zA-Z0-9]+)$/.exec(c.image); return `<img class="logo" alt="" loading="lazy" src="${m ? 'https://www.hookit.fun/api/ipfs/thumb/128/' + m[1] + '.webp' : /^https:/.test(c.image) ? esc(c.image) : blank(c)}" data-t="${esc(c.ticker.slice(0, 1))}">`; };
+function blank(c) { return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#1a1a1a"/><text x="20" y="27" fill="#f4efe4" font-family="sans-serif" font-weight="700" font-size="19" text-anchor="middle">${esc(c.ticker.slice(0, 1).toUpperCase())}</text></svg>`); }
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.target.dataset.t !== undefined && !e.target.src.startsWith('data:')) e.target.src = blank({ticker: e.target.dataset.t || '?'}); }, true);
+const token = () => (S.tab === 'Sell' ? S.coin?.address : WETH), wei = () => { try { return utils.parseEther(S.amount || '0').toBigInt(); } catch { return 0n; } };
+const max = () => S.tab === 'Deposit' ? (() => { const keep = 10n ** 14n, a = BigInt(S.pub || 0), lim = BigInt(S.dep?.depositLimitWei || 0), b = a > keep ? a - keep : 0n; return b < lim ? b : lim; })() : BigInt(S.spend[token()] || 0);
+
+const short = s => esc(s.length > 11 ? s.slice(0, 10) + '…' : s);
+function desk() {
+  const c = S.coin, t = S.tab, eth = '<span class="unit">ETH</span>', pick = `<button class="coin" data-do="pick">${c ? pic(c) + short(c.ticker) : 'Select a coin'}</button>`, box = (cap, unit) => `<div class="box"><label for="amt">${cap}<span id="avail"></span></label><div><input id="amt" inputmode="decimal" autocomplete="off" placeholder="0">${unit}</div></div>`, get = unit => `<div class="box"><span class="cap">You receive about</span><div><span class="get" id="get">0</span>${unit}</div></div>`;
+  $('#desk').innerHTML = `<div class="tabs" role="tablist">${['Buy', 'Sell', 'Deposit', 'Withdraw'].map(x => `<button role="tab" data-tab="${x}" aria-selected="${x === t}" tabindex="${x === t ? 0 : -1}">${x}</button>`).join('')}</div>
+<div class="pane">${box(t === 'Deposit' ? 'Amount' : t === 'Withdraw' ? 'Amount' : 'You pay', t === 'Sell' ? pick : eth)}
+<div class="cuts">${[25, 50, 75, 100].map(p => `<button data-cut="${p}">${p === 100 ? 'Max' : p + '%'}</button>`).join('')}</div>
+${t === 'Buy' ? get(pick) : t === 'Sell' ? get(eth) : t === 'Withdraw' ? `<div class="box"><label for="to">Send to</label><input id="to" spellcheck="false" autocomplete="off" placeholder="A new wallet address" value="${esc(S.to)}"></div>` : ''}
+<dl id="terms"></dl><button class="go" id="go"></button><p class="msg" id="msg" role="status"></p></div>`;
+  $('#amt').value = S.amount; paint();
+}
+function paint() {
+  const go = $('#go'), q = S.quote, trade = S.tab === 'Buy' || S.tab === 'Sell'; if (!go) return;
+  const over = wei() > max(), t = [];
+  if (trade) $('#get').textContent = q ? num(f18(q.out)) : '0'; $('#avail').textContent = S.open ? S.tab === 'Deposit' ? 'In wallet ' + num(f18(S.pub)) : S.shut ? '' : 'Balance ' + num(f18(S.spend[token()])) : '';
+  if (trade && q) t.push(['Relay cost', `<dd>${(f18(q.fee) * S.eth).toFixed(3)} USD</dd>`], ['Max slippage', '<dd>5%</dd>']);
+  if (S.tab === 'Withdraw' && q) t.push(['They receive', `<dd class="big">${num(f18(q.out))} ETH</dd>`], ['Relay cost', `<dd>${(f18(q.fee) * S.eth).toFixed(3)} USD</dd>`]);
+  if (S.tab === 'Deposit' && S.dep) t.push(['Pool fee', `<dd>${S.dep.shieldFeeBps / 100}%</dd>`], ['Beta limit', `<dd>${f18(S.dep.depositLimitWei)} ETH each</dd>`]);
+  $('#terms').innerHTML = t.map(([a, b]) => `<div><dt>${a}</dt>${b}</div>`).join('');
+  const can = S.address && S.open;
+  let label = !S.address ? 'Connect wallet' : !S.open ? 'Sign to unlock' : S.tab === 'Deposit' ? 'Deposit ETH' : S.tab === 'Withdraw' ? 'Withdraw ETH' : S.tab + ' privately';
+  let off = !!S.busy; if (can && !S.busy) { if (trade && !S.coin) label = 'Pick a coin'; else if (!wei()) { label = 'Enter an amount'; off = true; } else if (over) { label = S.tab === 'Deposit' ? 'Over your balance or the limit' : S.tab === 'Buy' && !Number(S.bal[WETH] || 0) ? 'Deposit ETH first' : 'Not enough private balance'; off = !(S.tab === 'Buy' && !Number(S.bal[WETH] || 0)); } else if (S.tab === 'Withdraw' && !utils.isAddress(S.to)) { label = 'Add a receiving address'; off = true; } else if (S.tab !== 'Deposit' && !q) { off = true; label = 'Getting a price'; } }
+  if (LOOK && label === 'Connect wallet') label = 'Try the demo';
+  go.textContent = S.busy || label; go.disabled = off;
+  $('#msg').className = 'msg' + (S.bad ? ' bad' : ''); $('#msg').innerHTML = S.msg;
+  const rows = Object.entries(S.bal).filter(([a, v]) => a === WETH || BigInt(v) > 0n);
+  $('#held').hidden = !S.open; $('#held').className = S.shut ? 'shut' : '';
+  $('#held').innerHTML = S.open ? `<div><h2>Private balance</h2><button data-do="eye">${S.shut ? 'Show' : 'Hide'}</button></div>` + rows.map(([a, v]) => { const c = S.coins.find(x => x.address === a); return `<div><span class="asset">${a === WETH ? '' : c ? pic(c) : ''}${a === WETH ? 'ETH' : esc(c?.ticker || a.slice(0, 8))}</span><span class="hide"><i>${num(f18(v))}</i></span></div>`; }).join('') : '';
+  $('#account').innerHTML = S.address ? `<span>${LOOK ? 'Demo wallet' : S.address.slice(0, 6) + '…' + S.address.slice(-4)}</span><button data-do="leave">Lock</button>` : `<button data-do="connect">${LOOK ? 'Try the demo' : 'Connect wallet'}</button>`;
+  if (S.deposits !== null) $('#crowd').textContent = S.deposits === 0 ? 'The pool is empty. The first ones in are the easiest to spot.' : `${S.deposits.toLocaleString('en-US')} ${S.deposits === 1 ? 'deposit' : 'deposits'} so far. More deposits, better cover.`;
+}
+function list() {
+  const f = $('#find').value.trim().toLowerCase(), m = S.coins.filter(c => !f || (c.name + ' ' + c.ticker).toLowerCase().includes(f) || c.address === f);
+  $('#list').innerHTML = m.slice(0, S.limit).map(c => `<button class="row" data-coin="${c.address}" aria-pressed="${c.address === S.coin?.address}"><span>${pic(c)}<span class="nm"><b>${esc(c.ticker)}</b><small>${esc(c.name.slice(0, 28))}</small></span></span><span>${c.mcap ? usd(c.mcap) : 'n/a'}</span><span>${usd(c.vol)}</span><span class="${c.change <= -.05 ? 'down' : c.change >= .05 ? 'up' : ''}">${c.change >= .05 ? '+' : ''}${Math.abs(c.change) >= 1000 ? num(c.change, 4) : c.change.toFixed(1).replace('-0.0', '0.0')}%</span></button>`).join('') + (m.length ? '' : '<p>No coin by that name.</p>');
+}
+$('#list').addEventListener('scroll', e => { const l = e.target; if (l.scrollTop + l.clientHeight > l.scrollHeight - 500 && S.limit < S.coins.length) { S.limit += 80; list(); } }, {passive: true});
+let qn = 0, qt; function requote(wait = 250) {
+  clearTimeout(qt); const n = ++qn; S.quote = null; paint(); if (!wei() || S.tab === 'Deposit' || S.busy || (S.tab !== 'Withdraw' && !S.coin)) return; if (S.tab === 'Withdraw' && (!S.open || wei() > max())) return;
+  qt = setTimeout(async () => { try { await booted; if (n !== qn) return; const q = S.tab === 'Withdraw' ? await ask('quoteWithdraw', {amount: String(wei())}) : await ask('quoteTrade', {coin: S.coin, buy: S.tab === 'Buy', amount: String(wei())}); if (n === qn) { S.quote = q; if (S.stick) paint(); else note(''); } } catch (e) { if (n === qn && !S.stick) note(say[e.message] || 'Could not get a price', true); } }, wait);
+}
+const note = (m, bad = false) => { S.msg = m; S.bad = bad; paint(); };
+const take = s => { S.bal = s.balances; S.spend = s.spendable; S.deposits = s.deposits; paint(); };
+const pubBal = async () => { if (S.address) S.pub = String(await S.wallet.balance()); };
+
+// Wallets. In preview only a throwaway play-money wallet is offered, so nobody can send real ETH from here.
+const found = new Map(); addEventListener('eip6963:announceProvider', e => found.set(e.detail.info.uuid, e.detail)); dispatchEvent(new Event('eip6963:requestProvider'));
+const fresh = () => utils.getAddress(utils.hexlify(utils.randomBytes(20)));
+const rpc = LOOK ? {waitForTransaction: async () => ({status: 1})} : new providers.StaticJsonRpcProvider(RPC, 57073); rpc.pollingInterval = 500;
+async function testWallet() { const old = localStorage.getItem('play'), w = (old ? new Wallet(old) : Wallet.createRandom()).connect(rpc); if (!old) localStorage.setItem('play', w.privateKey); /* play money key, fork only */ if ((await rpc.getBalance(w.address)).isZero()) await rpc.send('anvil_setBalance', [w.address, utils.hexValue(utils.parseEther('1'))]); return {address: w.address, sign: m => w.signMessage(m), send: async t => { const s = await w.sendTransaction(t); return s.hash; }, balance: () => rpc.getBalance(w.address)}; }
+async function realWallet(p) {
+  const [address] = await p.request({method: 'eth_requestAccounts'});
+  if (await p.request({method: 'eth_chainId'}) !== CHAIN) await p.request({method: 'wallet_switchEthereumChain', params: [{chainId: CHAIN}]}).catch(() => p.request({method: 'wallet_addEthereumChain', params: [{chainId: CHAIN, chainName: 'Ink', nativeCurrency: {name: 'Ether', symbol: 'ETH', decimals: 18}, rpcUrls: ['https://rpc-gel.inkonchain.com'], blockExplorerUrls: ['https://explorer.inkonchain.com']}]}));
+  p.on?.('accountsChanged', leave);
+  return {address: utils.getAddress(address), sign: m => p.request({method: 'personal_sign', params: [utils.hexlify(utils.toUtf8Bytes(m)), address]}), send: async t => { if (await p.request({method: 'eth_chainId'}) !== CHAIN) throw Error('Switch your wallet to Ink'); return p.request({method: 'eth_sendTransaction', params: [{...t, from: address}]}); }, balance: () => rpc.getBalance(address)};
+}
+async function connect() {
+  if (!S.dep) { S.busy = 'Loading'; paint(); await booted; S.busy = ''; paint(); if (!S.dep) return; }
+  const use = async make => { $('#pick').close(); try { S.wallet = await make(); S.address = S.wallet.address; await pubBal(); note(''); await unlock(); } catch (e) { note(esc(e.message?.slice(0, 90) || 'Wallet refused'), true); } };
+  if (LOOK) return use(async () => { S.to = fresh(); return worker.make(fresh()); });
+  if (S.dep.preview) return use(testWallet);
+  const all = [...found.values()]; if (!all.length) return note('No wallet found in this browser', true);
+  $('#pick').innerHTML = '<h2>Pick a wallet</h2>' + all.map((w, i) => `<button class="opt" data-w="${i}"><img alt="" src="${esc(w.info.icon)}">${esc(w.info.name)}</button>`).join(''); $('#pick').showModal(); $('#pick').onclick = e => { const b = e.target.closest('[data-w]'); if (b) use(() => realWallet(all[b.dataset.w].provider)); else if (e.target.id === 'pick') $('#pick').close(); };
+}
+const text = a => {
+  const title = import.meta.env.VITE_SIGNING_TITLE || (S.dep?.preview || LOOK ? 'Incognito' : '');
+  const domain = import.meta.env.VITE_SIGNING_DOMAIN || (S.dep?.preview || LOOK ? location.host : '');
+  if (!title || !domain || (!LOOK && !S.dep?.preview && location.host !== domain)) throw Error('Signing origin is not configured for this deployment');
+  return `Unlock ${title}\n\nThis signature is the key to your private balance.\nOnly sign it on ${domain}. Anyone who has it can take your funds.\n\nWallet: ${a}\nNetwork: Ink (57073)\nVersion: 1`;
+};
+async function unlock() {
+  S.busy = 'Check your wallet'; paint();
+  try {
+    const sig = await S.wallet.sign(text(S.address)); if (utils.arrayify(sig).length !== 65) throw Error('Smart contract wallets are not supported yet');
+    const slot = 'ink:' + S.address, print = await ask('unlock', sig), had = localStorage.getItem(slot);
+    // A wallet that signs differently each time would lock funds away, so the first visit checks twice.
+    if (!had) { if (await ask('unlock', await S.wallet.sign(text(S.address))) !== print) { await ask('lock'); throw Error('This wallet signs differently each time, so it cannot be used here'); } if (!S.dep.preview) localStorage.setItem(slot, print); }
+    else if (had !== print) { await ask('lock'); throw Error('This signature does not match your earlier private balance'); }
+    S.busy = 'Reading the pool'; paint(); S.open = true; take(await ask('sync')); S.busy = ''; note(''); requote(0);
+  } catch (e) { S.busy = ''; S.open = false; console.debug(e.stack); note(esc(e.message?.slice(0, 110) || 'Signature refused'), true); }
+}
+function leave() { ask('lock'); Object.assign(S, {wallet: null, address: null, open: false, bal: {}, spend: {}, amount: '', to: '', quote: null, pub: null}); note(''); desk(); }
+async function act() {
+  if (!S.address) return connect(); if (!S.open) return unlock(); if (!S.coin && (S.tab === 'Buy' || S.tab === 'Sell')) return picker();
+  if (S.tab === 'Buy' && !Number(S.bal[WETH] || 0)) { S.tab = 'Deposit'; S.quote = null; return desk(); }
+  const tab = S.tab, q = S.quote; let done; S.stick = false; S.msg = ''; S.bad = false; clearTimeout(qt); qn++;
+  try {
+    if (tab === 'Deposit') { S.busy = 'Confirm in your wallet'; paint(); const h = await S.wallet.send(await ask('depositTx', String(wei()))); S.busy = 'Depositing'; paint(); const r = await rpc.waitForTransaction(h, 1, 120000); if (r.status !== 1) throw Error('reverted'); await pubBal(); take(await ask('sync', r.blockNumber)); done = 'Deposited. Waiting before you trade makes you harder to match.'; }
+    else if (tab === 'Withdraw') { S.busy = 'Making the proof'; paint(); await ask('withdraw', {amount: String(wei()), to: S.to}); done = 'Withdrawn.'; }
+    else { S.busy = 'Making the proof'; paint(); await ask('trade', {coin: S.coin, buy: tab === 'Buy', amount: String(wei()), minOut: String(BigInt(q.out) * 95n / 100n)}); done = (tab === 'Buy' ? 'Bought ' : 'Sold ') + esc(S.coin.ticker) + '. The relay sent it, not your wallet.'; }
+    S.amount = ''; S.quote = null; S.busy = ''; take(await ask('sync')); S.msg = done; desk();
+  } catch (e) { S.busy = ''; S.stick = true; console.debug('act', e.stack); note(say[e.message] || (e.code === 4001 || /reject|denied/i.test(e.message) ? 'Cancelled in your wallet' : 'That did not go through: ' + esc(e.message.slice(0, 80))), true); requote(1500); }
+}
+document.addEventListener('keydown', e => { const t = e.target.closest?.('[role=tab]'), d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (!t || !d || S.busy) return; const all = [...document.querySelectorAll('[role=tab]')], next = all[(all.indexOf(t) + d + 4) % 4].dataset.tab; $(`[data-tab=${next}]`).click(); $(`[data-tab=${next}]`).focus(); });
+function picker() {
+  const d = $('#pick'), draw = f => { d.querySelector('div').innerHTML = S.coins.filter(c => !f || (c.name + ' ' + c.ticker + ' ' + c.address).toLowerCase().includes(f)).slice(0, 100).map(c => `<button class="opt" data-coin="${c.address}">${pic(c)}<b>${esc(c.ticker)}</b><span>${c.mcap ? usd(c.mcap) : ''}</span></button>`).join(''); };
+  d.innerHTML = '<h2>Pick a coin</h2><input placeholder="Name, ticker or address" aria-label="Find a coin"><div></div>'; draw(''); d.querySelector('input').oninput = e => draw(e.target.value.trim().toLowerCase()); d.onclick = e => { if (e.target === d) d.close(); }; d.showModal();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; if (S.busy && !b.dataset.coin) return;
+  if (b.dataset.tab) { if (b.dataset.tab !== S.tab) { S.tab = b.dataset.tab; S.stick = false; S.amount = ''; S.quote = null; S.msg = ''; desk(); } }
+  else if (b.dataset.cut) { const p = BigInt(b.dataset.cut); S.amount = utils.formatEther(max() * p / 100n).replace(/\.0$/, ''); $('#amt').value = S.amount; requote(0); }
+  else if (b.dataset.coin && !S.busy) { S.coin = S.coins.find(c => c.address === b.dataset.coin); if ($('#pick').open) $('#pick').close(); else { S.tab = 'Buy'; if (innerWidth <= 960) scrollTo({top: 0, behavior: 'smooth'}); } S.msg = ''; desk(); list(); requote(0); }
+  else if (b.id === 'go') act(); else if (b.dataset.do === 'connect') connect(); else if (b.dataset.do === 'leave') leave(); else if (b.dataset.do === 'pick') picker(); else if (b.dataset.do === 'eye') { S.shut = !S.shut; paint(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'amt') { const v = e.target.value.replace(',', '.').replace(/[^0-9.]/g, ''); if (v !== e.target.value) e.target.value = v; S.amount = v; S.stick = false; requote(); } else if (e.target.id === 'to') { S.to = e.target.value.trim(); paint(); } else if (e.target.id === 'find') { S.limit = 80; $('#list').scrollTop = 0; list(); } });
+async function coins() { try { const j = LOOK ? await fetch('/api/coins').then(r => r.ok ? r.json() : Promise.reject()).catch(() => fetch('/coins.json').then(r => r.json())) : await (await fetch(API + '/v1/coins')).json(); if (j.coins?.length) { const first = !S.coins.length; S.coins = j.coins; S.eth = j.ethUsd; S.coin = j.coins.find(c => c.address === (S.coin?.address)) || S.coin || j.coins[0]; if (first) desk(); list(); } } catch {} }
+desk(); coins(); setInterval(() => document.hidden || coins(), LOOK ? 90000 : 45000);
+if (LOOK) document.body.insertAdjacentHTML('afterbegin', '<aside class="fork" aria-label="Notice">Demo with pretend money. Real trading is not open yet.</aside>');
+const booted = ask('start', {api: new URL(API, location.href).href, rpcUrl: RPC, circuits: new URL('/circuit/', location.href).href}).then(async d => { S.dep = d; if (d.preview && !LOOK) document.body.insertAdjacentHTML('afterbegin', '<aside class="fork" aria-label="Notice">Preview on a copy of Ink. Play money only.</aside>'); desk(); ask('sync').then(s => { if (!S.open) take(s); requote(0); }).catch(() => {}); }).catch(() => note('Cannot reach the relay', true));
+setInterval(async () => { if (!S.busy && !document.hidden && S.dep) try { take(await ask('sync')); if (S.quote && S.open) { await pubBal(); } } catch {} }, 12000);
