@@ -4,7 +4,11 @@
 
 Inkognito is a private swap interface for Hookit coins on Ink. The browser builds a proof of funds, a relay submits the swap, and the output returns to the pool. The public swap still reveals its size and timing.
 
-**Current status** · The web demo uses simulated balances. The contract stack targets a local Ink fork. No independent audit or mainnet deployment is claimed.
+[Website](https://inkog.xyz) | [Open the app](https://inkog.xyz/app) | [X](https://x.com/Inkognitodotxyz)
+
+**Ink mainnet** The live app and relay are experimental and use real funds. No independent audit has been completed. This repository contains the demo and local fork tests. Its code differs from the live deployment.
+
+**$INKOG contract on Ink** [`0x08775f7506A93A776808893BBf329951211E0d28`](https://explorer.inkonchain.com/address/0x08775f7506A93A776808893BBf329951211E0d28)
 
 [Architecture](docs/architecture.md) · [Local fork](docs/fork.md) · [Launch kit](launch/README.md) · [Security](SECURITY.md) · [Brand assets](brand/)
 
